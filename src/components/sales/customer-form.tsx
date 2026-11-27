@@ -132,6 +132,12 @@ export function CustomerForm({
         defaultValue={initial?.paymentTermsDays?.toString() ?? ""}
         type="number"
       />
+      <Field
+        name="defaultDiscountPercent"
+        label="Default discount %"
+        defaultValue={initial?.defaultDiscountPercent ?? ""}
+        inputMode="decimal"
+      />
       <Section title="Additional" />
       <Field
         name="taxRegistrationNo"

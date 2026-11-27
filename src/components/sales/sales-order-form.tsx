@@ -1,5 +1,6 @@
 "use client";
 
+import Decimal from "decimal.js";
 import { useActionState, useMemo, useState } from "react";
 import { todayInFactoryTimeZone } from "@/server/shared/factory-local-time";
 import { QuickCreateDialog } from "@/components/quick-create/quick-create-dialog";
@@ -9,6 +10,7 @@ import {
   calculateSalesOrderLine,
   calculateSalesOrderTotals,
   formatSalesMoney,
+  schemePerCartonFor,
 } from "@/modules/sales/domain/sales-orders";
 import type {
   SalesOrderInput,
@@ -18,15 +20,21 @@ import type {
 import { initialSalesOrderActionState, type SalesOrderAction } from "./sales-order-action-state";
 import { LineEditorControls } from "@/components/ui/line-editor-controls";
 
-type DraftLine = Omit<SalesOrderInput["lines"][number], "notes"> & { notes: string };
-const blank = (): DraftLine => ({
+type DraftLine = Omit<
+  SalesOrderInput["lines"][number],
+  "notes" | "schemeQty" | "schemeBonus" | "schemePerCarton"
+> & { notes: string; schemeQty: string; schemeBonus: string; schemePerCarton: string };
+const blank = (discount1Percent = "0"): DraftLine => ({
   itemId: "",
   cartons: "0",
   loosePieces: "0",
   cartonRate: "0",
-  discount1Percent: "0",
+  discount1Percent,
   discount2Percent: "0",
   taxPercent: "0",
+  schemeQty: "0",
+  schemeBonus: "0",
+  schemePerCarton: "0",
   notes: "",
 });
 
@@ -64,6 +72,9 @@ export function SalesOrderForm({
       discount1Percent: line.discount1Percent,
       discount2Percent: line.discount2Percent,
       taxPercent: line.taxPercent,
+      schemeQty: line.schemeQty ?? "0",
+      schemeBonus: line.schemeBonus ?? "0",
+      schemePerCarton: line.schemePerCarton ?? "0",
       notes: line.notes ?? "",
     })) ?? [blank()],
   );
@@ -79,10 +90,42 @@ export function SalesOrderForm({
       ),
     [calculated],
   );
+  const schemeTotal = calculated
+    .reduce((total, line) => total.add(line?.schemeAmount ?? "0"), new Decimal(0))
+    .toFixed();
+  const customerDiscount = (id: string) =>
+    references.customers.find((candidate) => candidate.id === id)?.defaultDiscountPercent ?? "0";
   const update = (index: number, field: keyof DraftLine, value: string) =>
     setLines((current) =>
       current.map((line, position) => (position === index ? { ...line, [field]: value } : line)),
     );
+  // ASI: choosing a product pre-fills its sale rate per carton, scheme X+Y and sales tax %.
+  const chooseItem = (index: number, itemId: string) =>
+    setLines((current) =>
+      current.map((line, position) => {
+        if (position !== index) return line;
+        const item = references.items.find((candidate) => candidate.id === itemId);
+        return {
+          ...line,
+          itemId,
+          ...(item?.saleRatePerCarton ? { cartonRate: trimZeros(item.saleRatePerCarton) } : {}),
+          ...(item?.schemeQty && item.schemeBonus
+            ? {
+                schemeQty: String(item.schemeQty),
+                schemeBonus: String(item.schemeBonus),
+                schemePerCarton: "0",
+              }
+            : {}),
+          ...(item?.salesTaxPercent ? { taxPercent: trimZeros(item.salesTaxPercent) } : {}),
+        };
+      }),
+    );
+  // ASI: the customer's usual discount % pre-fills every line's first discount.
+  const chooseCustomer = (id: string) => {
+    setCustomerId(id);
+    const discount = trimZeros(customerDiscount(id));
+    setLines((current) => current.map((line) => ({ ...line, discount1Percent: discount })));
+  };
   return (
     <form action={formAction} className="space-y-5">
       {initial && <input name="id" type="hidden" value={initial.id} />}
@@ -97,7 +140,7 @@ export function SalesOrderForm({
                 label="Customer"
                 onCreated={(option) => {
                   setCustomerOptions((current) => appendOption(current, option));
-                  setCustomerId(option.value);
+                  chooseCustomer(option.value);
                 }}
                 references={quickCreateReferences}
               />
@@ -107,7 +150,7 @@ export function SalesOrderForm({
             className="mt-1 min-h-11 w-full rounded-lg border border-[var(--control-border)] bg-white px-3"
             id="sales-order-customer"
             name="customerId"
-            onChange={(event) => setCustomerId(event.target.value)}
+            onChange={(event) => chooseCustomer(event.target.value)}
             required
             value={customerId}
           >
@@ -181,7 +224,7 @@ export function SalesOrderForm({
         </label>
       </div>
       <div className="overflow-x-auto rounded-xl border border-[var(--border)]">
-        <table className="w-full min-w-[78rem] text-left text-sm">
+        <table className="w-full min-w-[96rem] text-left text-sm">
           <thead className="bg-[var(--surface)]">
             <tr>
               <th className="p-3">Finished good</th>
@@ -189,6 +232,15 @@ export function SalesOrderForm({
               <th className="p-3">Loose</th>
               <th className="p-3">Carton rate</th>
               <th className="p-3">Piece rate</th>
+              <th
+                className="p-3"
+                title="Trade scheme: for every X cartons, Y free (as a price-off)"
+              >
+                Scheme X+Y
+              </th>
+              <th className="p-3" title="Scheme per carton; typed directly when X+Y is 0+0">
+                Scheme / ctn
+              </th>
               <th className="p-3">D1 %</th>
               <th className="p-3">D2 %</th>
               <th className="p-3">Tax %</th>
@@ -210,7 +262,7 @@ export function SalesOrderForm({
                           label="Product"
                           onCreated={(option) => {
                             setProductOptions((current) => appendOption(current, option));
-                            update(index, "itemId", option.value);
+                            chooseItem(index, option.value);
                           }}
                           references={quickCreateReferences}
                         />
@@ -219,7 +271,7 @@ export function SalesOrderForm({
                     <select
                       className="min-h-10 w-64 rounded-lg border border-[var(--border)] bg-white px-2"
                       value={line.itemId}
-                      onChange={(event) => update(index, "itemId", event.target.value)}
+                      onChange={(event) => chooseItem(index, event.target.value)}
                       required
                     >
                       <option value="">Select finished good</option>
@@ -240,6 +292,44 @@ export function SalesOrderForm({
                     set={(value) => update(index, "cartonRate", value)}
                   />
                   <td className="p-3">{value ? formatSalesMoney(value.pieceRate) : "-"}</td>
+                  <td className="p-2">
+                    <div className="flex items-center gap-1">
+                      <input
+                        aria-label="Scheme X (cartons)"
+                        className="min-h-10 w-14 rounded-lg border border-[var(--border)] px-2"
+                        min="0"
+                        onChange={(event) => update(index, "schemeQty", event.target.value)}
+                        step="1"
+                        type="number"
+                        value={line.schemeQty}
+                      />
+                      <span>+</span>
+                      <input
+                        aria-label="Scheme Y (free)"
+                        className="min-h-10 w-14 rounded-lg border border-[var(--border)] px-2"
+                        min="0"
+                        onChange={(event) => update(index, "schemeBonus", event.target.value)}
+                        step="1"
+                        type="number"
+                        value={line.schemeBonus}
+                      />
+                    </div>
+                  </td>
+                  <td className="p-2">
+                    {hasXY(line) ? (
+                      <span className="block px-2 text-sm">{schemeText(line)}</span>
+                    ) : (
+                      <input
+                        aria-label="Flat scheme per carton"
+                        className="min-h-10 w-24 rounded-lg border border-[var(--border)] px-2"
+                        min="0"
+                        onChange={(event) => update(index, "schemePerCarton", event.target.value)}
+                        step="any"
+                        type="number"
+                        value={line.schemePerCarton}
+                      />
+                    )}
+                  </td>
                   <Cell
                     value={line.discount1Percent}
                     set={(value) => update(index, "discount1Percent", value)}
@@ -257,6 +347,11 @@ export function SalesOrderForm({
                     <span className="block text-xs text-[var(--muted)]">
                       {value ? `${value.totalPieces} pcs` : item ? "Enter valid quantities" : ""}
                     </span>
+                    {value && value.schemeAmount !== "0" ? (
+                      <span className="block text-xs text-[var(--muted)]">
+                        Scheme {formatSalesMoney(value.schemeAmount)}
+                      </span>
+                    ) : null}
                   </td>
                   <td className="p-2">
                     <LineEditorControls
@@ -273,12 +368,20 @@ export function SalesOrderForm({
         </table>
       </div>
       <div className="flex flex-col gap-4 sm:flex-row sm:justify-between">
-        <LineEditorControls onAdd={() => setLines((current) => [...current, blank()])} />
+        <LineEditorControls
+          onAdd={() =>
+            setLines((current) => [...current, blank(trimZeros(customerDiscount(customerId)))])
+          }
+        />
         <dl className="grid min-w-72 grid-cols-2 gap-x-8 gap-y-2 text-sm">
           <dt>Subtotal</dt>
           <dd className="text-right">{formatSalesMoney(totals.subtotal)}</dd>
+          <dt>Scheme</dt>
+          <dd className="text-right">{formatSalesMoney(schemeTotal)}</dd>
           <dt>Discount</dt>
-          <dd className="text-right">{formatSalesMoney(totals.discountTotal)}</dd>
+          <dd className="text-right">
+            {formatSalesMoney(new Decimal(totals.discountTotal).sub(schemeTotal).toFixed())}
+          </dd>
           <dt>Tax</dt>
           <dd className="text-right">{formatSalesMoney(totals.taxTotal)}</dd>
           <dt className="font-bold">Grand total</dt>
@@ -309,9 +412,38 @@ function preview(line: DraftLine, references: SalesOrderReferences) {
   const item = references.items.find((candidate) => candidate.id === line.itemId);
   if (!item) return null;
   try {
-    return calculateSalesOrderLine({ ...line, piecesPerCarton: item.piecesPerCarton });
+    return calculateSalesOrderLine({
+      ...line,
+      schemePerCarton: lineSchemePerCarton(line),
+      piecesPerCarton: item.piecesPerCarton,
+    });
   } catch {
     return null;
+  }
+}
+function lineSchemePerCarton(line: DraftLine) {
+  return schemePerCartonFor({
+    cartonRate: line.cartonRate || "0",
+    schemeQty: line.schemeQty || "0",
+    schemeBonus: line.schemeBonus || "0",
+    flatPerCarton: line.schemePerCarton,
+  });
+}
+function hasXY(line: DraftLine) {
+  return Number(line.schemeQty || 0) + Number(line.schemeBonus || 0) > 0;
+}
+function schemeText(line: DraftLine) {
+  try {
+    return formatSalesMoney(lineSchemePerCarton(line));
+  } catch {
+    return "Check X+Y";
+  }
+}
+function trimZeros(value: string) {
+  try {
+    return new Decimal(value).toFixed();
+  } catch {
+    return value;
   }
 }
 function Cell({ value, set }: { value: string; set(value: string): void }) {

@@ -38,6 +38,11 @@ export async function executeSaveItemAction(
             piecesPerCarton: formData.get("piecesPerCarton"),
             reprocessShelfLifeDays: optionalString(formData.get("reprocessShelfLifeDays")),
             shelfLifeDays: optionalString(formData.get("shelfLifeDays")),
+            saleRatePerCarton: optionalString(formData.get("saleRatePerCarton")),
+            schemeQty: optionalString(formData.get("schemeQty")),
+            schemeBonus: optionalString(formData.get("schemeBonus")),
+            mrp: optionalString(formData.get("mrp")),
+            salesTaxPercent: optionalString(formData.get("salesTaxPercent")),
           }
         : {};
   const result = await saveItem(

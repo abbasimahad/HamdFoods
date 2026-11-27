@@ -1,3 +1,4 @@
+import { describeLineScheme } from "@/modules/sales/domain/sales-orders";
 import { formatFactoryDate, formatFactoryDateTime } from "@/components/ui/format-datetime";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -84,6 +85,9 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                 </td>
                 <td>
                   {l.discount1Percent}% + {l.discount2Percent}% / {l.taxPercent}%
+                  {describeLineScheme(l) ? (
+                    <span className="block text-xs">{describeLineScheme(l)}</span>
+                  ) : null}
                 </td>
                 <td>{formatMoney(l.netAmount, "")}</td>
                 <td>{l.allocations.map((a) => `${a.lotNumber}: ${a.quantity}`).join(", ")}</td>

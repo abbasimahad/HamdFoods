@@ -1063,6 +1063,12 @@ model FinishedGoodProfile {
   reprocessShelfLifeDays  Int?
   /// BUG-39: normal shelf life in days; pre-fills production output expiry.
   shelfLifeDays           Int?
+  /// ASI parity (T2): sales defaults that pre-fill order lines.
+  saleRatePerCarton       Decimal?      @db.Decimal(24, 6)
+  schemeQty               Int?
+  schemeBonus             Int?
+  mrp                     Decimal?      @db.Decimal(24, 6)
+  salesTaxPercent         Decimal?      @db.Decimal(7, 4)
   createdAt               DateTime      @default(now())
   updatedAt               DateTime      @updatedAt
   item                    Item          @relation(fields: [itemId, itemType], references: [id, itemType], onDelete: Restrict)
@@ -1200,37 +1206,39 @@ model SalespersonRoute {
 }
 
 model Customer {
-  id                    String                @id @default(uuid())
-  code                  String                @unique
-  name                  String
-  contactPerson         String?
-  phone                 String
-  secondaryPhone        String?
-  email                 String?
-  address               String
-  city                  String?
-  customerGroupId       String?
-  areaId                String
-  routeId               String?
-  salespersonId         String?
-  taxRegistrationNo     String?
-  creditLimit           Decimal?              @db.Decimal(24, 6)
-  paymentTermsDays      Int?
-  notes                 String?
-  active                Boolean               @default(true)
-  createdAt             DateTime              @default(now())
-  updatedAt             DateTime              @updatedAt
-  customerGroup         CustomerGroup?        @relation(fields: [customerGroupId], references: [id], onDelete: Restrict)
-  area                  SalesArea             @relation(fields: [areaId], references: [id], onDelete: Restrict)
-  route                 SalesRoute?           @relation(fields: [routeId], references: [id], onDelete: Restrict)
-  salesperson           Salesperson?          @relation(fields: [salespersonId], references: [id], onDelete: Restrict)
-  salesOrders           SalesOrder[]
-  salesDispatches       SalesDispatch[]
-  salesInvoices         SalesInvoice[]
-  salesReturns          SalesReturn[]
-  customerPayments      CustomerPayment[]
-  customerLedgerEntries CustomerLedgerEntry[]
-  partyVouchers         PartyVoucher[]
+  id                     String                @id @default(uuid())
+  code                   String                @unique
+  name                   String
+  contactPerson          String?
+  phone                  String
+  secondaryPhone         String?
+  email                  String?
+  address                String
+  city                   String?
+  customerGroupId        String?
+  areaId                 String
+  routeId                String?
+  salespersonId          String?
+  taxRegistrationNo      String?
+  creditLimit            Decimal?              @db.Decimal(24, 6)
+  paymentTermsDays       Int?
+  /// ASI parity (T2): the customer's usual discount %, pre-filled on order lines.
+  defaultDiscountPercent Decimal?              @db.Decimal(7, 4)
+  notes                  String?
+  active                 Boolean               @default(true)
+  createdAt              DateTime              @default(now())
+  updatedAt              DateTime              @updatedAt
+  customerGroup          CustomerGroup?        @relation(fields: [customerGroupId], references: [id], onDelete: Restrict)
+  area                   SalesArea             @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  route                  SalesRoute?           @relation(fields: [routeId], references: [id], onDelete: Restrict)
+  salesperson            Salesperson?          @relation(fields: [salespersonId], references: [id], onDelete: Restrict)
+  salesOrders            SalesOrder[]
+  salesDispatches        SalesDispatch[]
+  salesInvoices          SalesInvoice[]
+  salesReturns           SalesReturn[]
+  customerPayments       CustomerPayment[]
+  customerLedgerEntries  CustomerLedgerEntry[]
+  partyVouchers          PartyVoucher[]
 
   @@index([active, name])
   @@index([customerGroupId, active])
@@ -1310,6 +1318,10 @@ model SalesOrderLine {
   discount1Percent   Decimal             @db.Decimal(7, 4)
   discount2Percent   Decimal             @db.Decimal(7, 4)
   taxPercent         Decimal             @db.Decimal(7, 4)
+  schemeQty          Int                 @default(0)
+  schemeBonus        Int                 @default(0)
+  schemePerCarton    Decimal             @default(0) @db.Decimal(24, 6)
+  schemeAmount       Decimal             @default(0) @db.Decimal(24, 6)
   grossAmount        Decimal             @db.Decimal(24, 6)
   discountAmount     Decimal             @db.Decimal(24, 6)
   taxAmount          Decimal             @db.Decimal(24, 6)
@@ -1480,6 +1492,10 @@ model SalesInvoiceLine {
   discount1Percent    Decimal                     @db.Decimal(7, 4)
   discount2Percent    Decimal                     @db.Decimal(7, 4)
   taxPercent          Decimal                     @db.Decimal(7, 4)
+  schemeQty           Int                         @default(0)
+  schemeBonus         Int                         @default(0)
+  schemePerCarton     Decimal                     @default(0) @db.Decimal(24, 6)
+  schemeAmount        Decimal                     @default(0) @db.Decimal(24, 6)
   grossAmount         Decimal                     @db.Decimal(24, 6)
   discountAmount      Decimal                     @db.Decimal(24, 6)
   taxAmount           Decimal                     @db.Decimal(24, 6)
@@ -1616,6 +1632,10 @@ model SalesReturnLine {
   discount1Percent          Decimal?                   @db.Decimal(7, 4)
   discount2Percent          Decimal?                   @db.Decimal(7, 4)
   taxPercent                Decimal?                   @db.Decimal(7, 4)
+  schemeQty                 Int                        @default(0)
+  schemeBonus               Int                        @default(0)
+  schemePerCarton           Decimal                    @default(0) @db.Decimal(24, 6)
+  schemeAmount              Decimal?                   @db.Decimal(24, 6)
   grossAmount               Decimal?                   @db.Decimal(24, 6)
   discountAmount            Decimal?                   @db.Decimal(24, 6)
   taxAmount                 Decimal?                   @db.Decimal(24, 6)

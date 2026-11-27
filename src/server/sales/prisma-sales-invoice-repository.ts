@@ -492,6 +492,7 @@ async function saveInvoice(
       discount1Percent: orderLine.discount1Percent.toString(),
       discount2Percent: orderLine.discount2Percent.toString(),
       taxPercent: orderLine.taxPercent.toString(),
+      schemePerCarton: orderLine.schemePerCarton.toString(),
     });
     let unallocated = requested;
     const allocations = source.allocations.flatMap((allocation) => {
@@ -529,6 +530,10 @@ async function saveInvoice(
       discount1Percent: orderLine.discount1Percent,
       discount2Percent: orderLine.discount2Percent,
       taxPercent: orderLine.taxPercent,
+      schemeQty: orderLine.schemeQty,
+      schemeBonus: orderLine.schemeBonus,
+      schemePerCarton: orderLine.schemePerCarton,
+      schemeAmount: commercial.schemeAmount,
       grossAmount: commercial.grossAmount,
       discountAmount: commercial.discountAmount,
       taxAmount: commercial.taxAmount,
@@ -671,6 +676,10 @@ function mapInvoice(invoice: InvoiceRow): SalesInvoiceRecord {
       discount1Percent: line.discount1Percent.toString(),
       discount2Percent: line.discount2Percent.toString(),
       taxPercent: line.taxPercent.toString(),
+      schemeQty: line.schemeQty,
+      schemeBonus: line.schemeBonus,
+      schemePerCarton: line.schemePerCarton.toString(),
+      schemeAmount: line.schemeAmount.toString(),
       grossAmount: line.grossAmount.toString(),
       discountAmount: line.discountAmount.toString(),
       taxAmount: line.taxAmount.toString(),

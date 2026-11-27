@@ -132,6 +132,56 @@ export function ItemForm({
             name="reprocessShelfLifeDays"
             required={false}
           />
+          <p className="text-sm font-semibold md:col-span-2 xl:col-span-4">
+            Sales defaults (pre-fill sales order lines)
+          </p>
+          <TextField
+            defaultValue={trimmed(initial?.finishedGoodProfile?.saleRatePerCarton)}
+            help="Price for one full carton."
+            inputMode="decimal"
+            label="Sale rate per carton"
+            name="saleRatePerCarton"
+            required={false}
+          />
+          <TextField
+            defaultValue={
+              initial?.finishedGoodProfile?.schemeQty
+                ? String(initial.finishedGoodProfile.schemeQty)
+                : undefined
+            }
+            help="Trade scheme X: cartons bought (the 12 in 12+1)."
+            inputMode="numeric"
+            label="Scheme quantity (X)"
+            name="schemeQty"
+            required={false}
+          />
+          <TextField
+            defaultValue={
+              initial?.finishedGoodProfile?.schemeBonus
+                ? String(initial.finishedGoodProfile.schemeBonus)
+                : undefined
+            }
+            help="Trade scheme Y: cartons free (the 1 in 12+1)."
+            inputMode="numeric"
+            label="Scheme bonus (Y)"
+            name="schemeBonus"
+            required={false}
+          />
+          <TextField
+            defaultValue={trimmed(initial?.finishedGoodProfile?.mrp)}
+            help="Maximum retail price per piece."
+            inputMode="decimal"
+            label="MRP"
+            name="mrp"
+            required={false}
+          />
+          <TextField
+            defaultValue={trimmed(initial?.finishedGoodProfile?.salesTaxPercent)}
+            inputMode="decimal"
+            label="Sales tax / GST %"
+            name="salesTaxPercent"
+            required={false}
+          />
         </>
       )}
       <label className="text-sm font-medium md:col-span-2 xl:col-span-4">
@@ -229,4 +279,10 @@ function SelectField({
       </select>
     </label>
   );
+}
+
+function trimmed(value: string | null | undefined) {
+  if (!value) return undefined;
+  const number = Number(value);
+  return Number.isFinite(number) ? String(number) : value;
 }

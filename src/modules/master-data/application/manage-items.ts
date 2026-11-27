@@ -35,6 +35,12 @@ const base = {
     .transform((value) => value || undefined),
 };
 
+const optionalMoney = z
+  .string()
+  .trim()
+  .regex(/^\d{1,15}(\.\d{1,2})?$/)
+  .optional();
+
 export const itemInputSchema = z.discriminatedUnion("itemType", [
   z.object({ ...base, itemType: z.literal("RAW_MATERIAL") }),
   z.object({
@@ -50,6 +56,17 @@ export const itemInputSchema = z.discriminatedUnion("itemType", [
     piecesPerCarton: z.coerce.number().int().positive().max(2_147_483_647),
     reprocessShelfLifeDays: z.coerce.number().int().positive().max(3650).optional(),
     shelfLifeDays: z.coerce.number().int().positive().max(3650).optional(),
+    // ASI parity (T2): sales defaults. All optional; blank means "no default".
+    saleRatePerCarton: optionalMoney,
+    schemeQty: z.coerce.number().int().min(0).max(9999).optional(),
+    schemeBonus: z.coerce.number().int().min(0).max(9999).optional(),
+    mrp: optionalMoney,
+    salesTaxPercent: z
+      .string()
+      .trim()
+      .regex(/^\d{1,3}(\.\d{1,4})?$/)
+      .refine((value) => Number(value) <= 100)
+      .optional(),
   }),
 ]);
 

@@ -72,6 +72,10 @@ export type SalesInvoiceLineRecord = {
   discount1Percent: string;
   discount2Percent: string;
   taxPercent: string;
+  schemeQty: number;
+  schemeBonus: number;
+  schemePerCarton: string;
+  schemeAmount: string;
   grossAmount: string;
   discountAmount: string;
   taxAmount: string;

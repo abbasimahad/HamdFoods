@@ -317,6 +317,7 @@ export class PrismaSalesRepository implements SalesRepository {
         taxRegistrationNo: input.taxRegistrationNo,
         creditLimit: input.creditLimit,
         paymentTermsDays: input.paymentTermsDays,
+        defaultDiscountPercent: input.defaultDiscountPercent ?? null,
         notes: input.notes,
       };
       try {
@@ -426,6 +427,7 @@ function mapCustomer(row: CustomerRow): CustomerRecord {
     taxRegistrationNo: row.taxRegistrationNo,
     creditLimit: row.creditLimit?.toString() ?? null,
     paymentTermsDays: row.paymentTermsDays,
+    defaultDiscountPercent: row.defaultDiscountPercent?.toString() ?? null,
     notes: row.notes,
     active: row.active,
     createdAt: row.createdAt,

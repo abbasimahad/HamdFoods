@@ -6,6 +6,7 @@ import { InventoryRepositoryError } from "@/modules/inventory/application/contra
 import { isCanonicalPieceUnit } from "@/modules/quantity/domain/quantity";
 import {
   calculateSalesOrderLine,
+  schemePerCartonFor,
   calculateSalesOrderTotals,
   SALES_ORDER_PAGE_SIZE,
 } from "@/modules/sales/domain/sales-orders";
@@ -71,6 +72,7 @@ export class PrismaSalesOrderRepository implements SalesOrderRepository {
         routeName: customer.route?.active ? customer.route.name : null,
         paymentTermsDays: customer.paymentTermsDays,
         creditLimit: customer.creditLimit?.toString() ?? null,
+        defaultDiscountPercent: customer.defaultDiscountPercent?.toString() ?? null,
       })),
       warehouses: warehouses.map((warehouse) => ({
         id: warehouse.id,
@@ -82,6 +84,10 @@ export class PrismaSalesOrderRepository implements SalesOrderRepository {
         code: item.code,
         name: item.name,
         piecesPerCarton: item.finishedGoodProfile!.piecesPerCarton,
+        saleRatePerCarton: item.finishedGoodProfile!.saleRatePerCarton?.toString() ?? null,
+        schemeQty: item.finishedGoodProfile!.schemeQty,
+        schemeBonus: item.finishedGoodProfile!.schemeBonus,
+        salesTaxPercent: item.finishedGoodProfile!.salesTaxPercent?.toString() ?? null,
       })),
     };
   }
@@ -540,6 +546,9 @@ async function prepareApproval(transaction: Prisma.TransactionClient, order: Ord
       discount1Percent: line.discount1Percent.toString(),
       discount2Percent: line.discount2Percent.toString(),
       taxPercent: line.taxPercent.toString(),
+      schemeQty: String(line.schemeQty),
+      schemeBonus: String(line.schemeBonus),
+      schemePerCarton: line.schemePerCarton.toString(),
       notes: line.notes ?? undefined,
     })),
   );
@@ -571,8 +580,17 @@ async function prepareLines(
         `Line ${index + 1} must select an active finished good.`,
       );
     try {
+      const schemeQty = Number(line.schemeQty?.trim() || "0");
+      const schemeBonus = Number(line.schemeBonus?.trim() || "0");
+      const schemePerCarton = schemePerCartonFor({
+        cartonRate: line.cartonRate,
+        schemeQty: line.schemeQty?.trim() || "0",
+        schemeBonus: line.schemeBonus?.trim() || "0",
+        flatPerCarton: line.schemePerCarton,
+      });
       const calculated = calculateSalesOrderLine({
         ...line,
+        schemePerCarton,
         piecesPerCarton: item.finishedGoodProfile!.piecesPerCarton,
       });
       return {
@@ -586,6 +604,10 @@ async function prepareLines(
         discount1Percent: line.discount1Percent || "0",
         discount2Percent: line.discount2Percent || "0",
         taxPercent: line.taxPercent || "0",
+        schemeQty,
+        schemeBonus,
+        schemePerCarton,
+        schemeAmount: calculated.schemeAmount,
         pieceRate: calculated.pieceRate,
         grossAmount: calculated.grossAmount,
         discountAmount: calculated.discountAmount,
@@ -741,7 +763,11 @@ function mapOrder(
         discount1Percent: line.discount1Percent.toString(),
         discount2Percent: line.discount2Percent.toString(),
         taxPercent: line.taxPercent.toString(),
+        schemeQty: String(line.schemeQty),
+        schemeBonus: String(line.schemeBonus),
+        schemePerCarton: line.schemePerCarton.toString(),
         grossAmount: line.grossAmount.toString(),
+        schemeAmount: line.schemeAmount.toString(),
         discountAmount: line.discountAmount.toString(),
         taxAmount: line.taxAmount.toString(),
         netAmount: line.netAmount.toString(),

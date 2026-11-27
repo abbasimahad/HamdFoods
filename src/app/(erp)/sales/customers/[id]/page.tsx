@@ -114,6 +114,14 @@ export default async function CustomerDetailPage({
           label="Payment terms"
           value={customer.paymentTermsDays === null ? "-" : `${customer.paymentTermsDays} days`}
         />
+        <Info
+          label="Default discount"
+          value={
+            customer.defaultDiscountPercent === null
+              ? "-"
+              : `${Number(customer.defaultDiscountPercent)}%`
+          }
+        />
         <Info label="Notes" value={customer.notes ?? "-"} />
         {canManage && (
           <SalesStatusForm

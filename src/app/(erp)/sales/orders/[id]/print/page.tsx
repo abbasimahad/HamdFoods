@@ -2,7 +2,7 @@ import { formatFactoryDate } from "@/components/ui/format-datetime";
 import { PrintButton } from "@/components/purchasing/print-button";
 import { notFound } from "next/navigation";
 import { PrintCompanyHeader } from "@/components/administration/print-company-header";
-import { formatSalesMoney } from "@/modules/sales/domain/sales-orders";
+import { describeLineScheme, formatSalesMoney } from "@/modules/sales/domain/sales-orders";
 import { PrismaCompanyProfileRepository } from "@/server/administration/prisma-company-profile-repository";
 import { requirePermission } from "@/server/auth/server-guards";
 import { PrismaSalesOrderRepository } from "@/server/sales/prisma-sales-order-repository";
@@ -68,6 +68,9 @@ export default async function PrintSalesOrderPage({ params }: { params: Promise<
               <td className="p-2 text-right">{formatSalesMoney(line.cartonRate)}</td>
               <td className="p-2 text-right">
                 {line.discount1Percent}% + {line.discount2Percent}% / {line.taxPercent}%
+                {describeLineScheme(line) ? (
+                  <span className="block text-[10px]">{describeLineScheme(line)}</span>
+                ) : null}
               </td>
               <td className="p-2 text-right">{formatSalesMoney(line.netAmount)}</td>
             </tr>

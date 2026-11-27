@@ -44,6 +44,7 @@ export type CustomerRecord = {
   taxRegistrationNo: string | null;
   creditLimit: string | null;
   paymentTermsDays: number | null;
+  defaultDiscountPercent: string | null;
   notes: string | null;
   active: boolean;
   createdAt: Date;

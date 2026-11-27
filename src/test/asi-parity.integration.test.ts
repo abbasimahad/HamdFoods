@@ -1,6 +1,8 @@
 import Decimal from "decimal.js";
 import { beforeAll, describe, expect, it } from "vitest";
 
+import type { ApplicationPrincipal } from "@/modules/access/domain/principal";
+import { postSingleInventory } from "@/modules/inventory/application/posting";
 import { reconciliation } from "@/server/accounting/prisma-accounting-repository";
 import {
   openPayableDocumentWhere,
@@ -8,6 +10,10 @@ import {
   savePartyVoucher,
 } from "@/server/accounting/prisma-party-voucher-repository";
 import { prisma } from "@/server/db/prisma";
+import { PrismaInventoryRepository } from "@/server/inventory/prisma-inventory-repository";
+import { PrismaSalesDispatchRepository } from "@/server/sales/prisma-sales-dispatch-repository";
+import { PrismaSalesInvoiceRepository } from "@/server/sales/prisma-sales-invoice-repository";
+import { PrismaSalesOrderRepository } from "@/server/sales/prisma-sales-order-repository";
 import { executePhase27GoldenWorkflow, type Phase27WorkflowState } from "./phase27-golden-workflow";
 
 let state: Phase27WorkflowState;
@@ -38,14 +44,54 @@ async function supplierBalance(supplierId: string) {
   return new Decimal(sum._sum.signedAmount?.toString() ?? "0");
 }
 
+function principal(): ApplicationPrincipal {
+  return {
+    id: state.actorUserId,
+    name: "ASI parity",
+    email: "asi@example.com",
+    active: true,
+    roleCodes: ["SUPER_ADMIN"],
+    permissions: ["inventory.manage", "inventory.view"],
+  };
+}
+
+/** A customer of its own, so opening-balance tests can run again on a database that was not reset. */
+async function freshCustomer() {
+  const template = await prisma.customer.findUniqueOrThrow({ where: { id: state.customerId } });
+  return prisma.customer.create({
+    data: {
+      code: `ASI-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      name: "ASI parity customer",
+      phone: "0300-0000000",
+      address: "Factory, Islamabad",
+      areaId: template.areaId,
+    },
+  });
+}
+
+async function freshSupplier() {
+  const template = await prisma.supplier.findUniqueOrThrow({ where: { id: state.supplierId } });
+  return prisma.supplier.create({
+    data: {
+      code: `ASI-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      name: "ASI parity supplier",
+      contactPerson: template.contactPerson,
+      phone: template.phone,
+      address: template.address,
+      city: template.city,
+    },
+  });
+}
+
 describe("ASI parity T1/T6: party vouchers", () => {
   it("customer opening balance posts to the customer ledger and keeps AR reconciled", async () => {
+    const customerId = (await freshCustomer()).id;
     const before = await controlDifferences();
-    const balanceBefore = await customerBalance(state.customerId);
+    const balanceBefore = await customerBalance(customerId);
     const id = await savePartyVoucher(state.actorUserId, {
       kind: "CUSTOMER_OPENING_BALANCE",
       voucherDate: new Date("2026-10-01T00:00:00.000Z"),
-      customerId: state.customerId,
+      customerId: customerId,
       side: "DEBIT",
       amount: "56150",
       remarks: "Brought forward from ASI",
@@ -53,24 +99,22 @@ describe("ASI parity T1/T6: party vouchers", () => {
     const voucher = await prisma.partyVoucher.findUniqueOrThrow({ where: { id } });
     expect(voucher.number).toMatch(/^PV-2026-\d{6}$/);
     expect(voucher.journalId).not.toBeNull();
-    expect((await customerBalance(state.customerId)).sub(balanceBefore).toFixed(2)).toBe(
-      "56150.00",
-    );
+    expect((await customerBalance(customerId)).sub(balanceBefore).toFixed(2)).toBe("56150.00");
     const journal = await prisma.accountingJournal.findUniqueOrThrow({
       where: { id: voucher.journalId! },
       include: { lines: true },
     });
     expect(journal.sourceType).toBe("PARTY_VOUCHER");
-    expect(
-      journal.lines.find((line) => line.customerId === state.customerId)?.debit.toString(),
-    ).toBe("56150");
+    expect(journal.lines.find((line) => line.customerId === customerId)?.debit.toString()).toBe(
+      "56150",
+    );
     expect(await controlDifferences()).toEqual(before);
 
     await expect(
       savePartyVoucher(state.actorUserId, {
         kind: "CUSTOMER_OPENING_BALANCE",
         voucherDate: new Date("2026-10-01T00:00:00.000Z"),
-        customerId: state.customerId,
+        customerId: customerId,
         side: "DEBIT",
         amount: "10",
       }),
@@ -78,18 +122,19 @@ describe("ASI parity T1/T6: party vouchers", () => {
   });
 
   it("a reversed supplier opening balance stops being an open payable document", async () => {
+    const supplierId = (await freshSupplier()).id;
     const before = await controlDifferences();
     const id = await savePartyVoucher(state.actorUserId, {
       kind: "SUPPLIER_OPENING_BALANCE",
       voucherDate: new Date("2026-10-01T00:00:00.000Z"),
-      supplierId: state.supplierId,
+      supplierId: supplierId,
       side: "CREDIT",
       amount: "124050",
     });
     const openIds = async () =>
       (
         await prisma.supplierPayableLedgerEntry.findMany({
-          where: { supplierId: state.supplierId, ...(await openPayableDocumentWhere()) },
+          where: { supplierId: supplierId, ...(await openPayableDocumentWhere()) },
           select: { sourceId: true },
         })
       ).map((row) => row.sourceId);
@@ -144,5 +189,110 @@ describe("ASI parity T1/T6: party vouchers", () => {
       prisma.partyVoucher.update({ where: { id: voucher.id }, data: { amount: "1" } }),
     ).rejects.toThrow();
     await expect(prisma.partyVoucher.delete({ where: { id: voucher.id } })).rejects.toThrow();
+  });
+});
+
+describe("ASI parity T2: trade scheme on sales lines", () => {
+  it("carries the scheme from order to invoice; the discount applies after the scheme", async () => {
+    const orders = new PrismaSalesOrderRepository();
+    const dispatches = new PrismaSalesDispatchRepository();
+    const invoices = new PrismaSalesInvoiceRepository();
+    const customer = await prisma.customer.findUniqueOrThrow({ where: { id: state.customerId } });
+    await prisma.customer.update({
+      where: { id: customer.id },
+      data: { defaultDiscountPercent: "12" },
+    });
+    const lot = await prisma.productionLot.findUniqueOrThrow({
+      where: { id: state.productionLotId },
+    });
+    const profile = await prisma.finishedGoodProfile.findUniqueOrThrow({
+      where: { itemId: state.finishedItemId },
+    });
+    // One piece of saleable stock on the existing production lot, so this test does not depend
+    // on stock left behind by other suites.
+    await postSingleInventory(
+      principal(),
+      {
+        itemId: state.finishedItemId,
+        status: "AVAILABLE",
+        reason: "ASI T2 scheme regression stock.",
+        warehouseId: state.sourceWarehouseId,
+        movementType: "ADJUSTMENT_IN",
+        cartons: "0",
+        loosePieces: "1",
+        unitCost: "100",
+        lotRef: `prod:${state.productionLotId}`,
+      },
+      new PrismaInventoryRepository(),
+    ).then((result) => expect(result).toMatchObject({ ok: true }));
+    const salesOrderId = await orders.createSalesOrder({
+      customerId: customer.id,
+      areaId: customer.areaId,
+      warehouseId: state.sourceWarehouseId,
+      orderDate: "2026-10-06",
+      actorUserId: state.actorUserId,
+      lines: [
+        {
+          itemId: state.finishedItemId,
+          cartons: "0",
+          loosePieces: "1",
+          cartonRate: "4800",
+          discount1Percent: "12",
+          discount2Percent: "0",
+          taxPercent: "0",
+          schemeQty: "12",
+          schemeBonus: "1",
+          schemePerCarton: "0",
+        },
+      ],
+    });
+    const order = await orders.getSalesOrder(salesOrderId);
+    const line = order!.lines[0]!;
+    const pack = profile.piecesPerCarton;
+    // Scheme per carton = 4800 x 1 / 13 = 369.23; pro-rated on one loose piece.
+    expect(line.schemePerCarton).toBe("369.23");
+    const gross = new Decimal("4800").div(pack);
+    const scheme = new Decimal("369.23").div(pack).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+    expect(new Decimal(line.schemeAmount).eq(scheme)).toBe(true);
+    const discount = gross
+      .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
+      .sub(scheme)
+      .mul("0.12")
+      .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+    expect(new Decimal(line.discountAmount).eq(scheme.add(discount))).toBe(true);
+
+    await orders.approveSalesOrder(salesOrderId, state.actorUserId);
+    const approved = await orders.getSalesOrder(salesOrderId);
+    const dispatchId = await dispatches.createSalesDispatch({
+      salesOrderId,
+      dispatchDate: "2026-10-06",
+      vehicleNumber: "ASI-T2",
+      driverName: "ASI T2",
+      actorUserId: state.actorUserId,
+      lines: [
+        {
+          salesOrderLineId: approved!.lines[0]!.id,
+          cartons: "0",
+          loosePieces: "1",
+          allocations: [{ productionLotId: lot.id, quantity: "1" }],
+        },
+      ],
+    });
+    await dispatches.postSalesDispatch(dispatchId, state.actorUserId);
+    const dispatch = await dispatches.getSalesDispatch(dispatchId);
+    const invoiceId = await invoices.createSalesInvoice({
+      salesOrderId,
+      invoiceDate: "2026-10-07",
+      actorUserId: state.actorUserId,
+      lines: [{ salesDispatchLineId: dispatch!.lines[0]!.id, cartons: "0", loosePieces: "1" }],
+    });
+    const invoiceLine = await prisma.salesInvoiceLine.findFirstOrThrow({
+      where: { salesInvoiceId: invoiceId },
+    });
+    expect(invoiceLine.schemeQty).toBe(12);
+    expect(invoiceLine.schemeBonus).toBe(1);
+    expect(invoiceLine.schemePerCarton.toString()).toBe("369.23");
+    expect(invoiceLine.schemeAmount.toString()).toBe(line.schemeAmount);
+    expect(invoiceLine.netAmount.toString()).toBe(line.netAmount);
   });
 });

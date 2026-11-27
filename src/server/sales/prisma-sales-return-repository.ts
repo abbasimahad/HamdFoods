@@ -433,6 +433,7 @@ export class PrismaSalesReturnRepository implements SalesReturnRepository {
             discount1Percent: invoiceLine.discount1Percent.toString(),
             discount2Percent: invoiceLine.discount2Percent.toString(),
             taxPercent: invoiceLine.taxPercent.toString(),
+            schemePerCarton: invoiceLine.schemePerCarton.toString(),
           });
           if (
             !returnLine.netAmount ||
@@ -594,6 +595,7 @@ async function saveReturn(tx: Prisma.TransactionClient, input: SalesReturnInput 
       discount1Percent: invoiceLine.discount1Percent.toString(),
       discount2Percent: invoiceLine.discount2Percent.toString(),
       taxPercent: invoiceLine.taxPercent.toString(),
+      schemePerCarton: invoiceLine.schemePerCarton.toString(),
     });
     const sourceData = sourceLineFromSource(sourceLine);
     return {
@@ -613,6 +615,10 @@ async function saveReturn(tx: Prisma.TransactionClient, input: SalesReturnInput 
       discount1Percent: invoiceLine.discount1Percent,
       discount2Percent: invoiceLine.discount2Percent,
       taxPercent: invoiceLine.taxPercent,
+      schemeQty: invoiceLine.schemeQty,
+      schemeBonus: invoiceLine.schemeBonus,
+      schemePerCarton: invoiceLine.schemePerCarton,
+      schemeAmount: commercial.schemeAmount,
       grossAmount: commercial.grossAmount,
       discountAmount: commercial.discountAmount,
       taxAmount: commercial.taxAmount,

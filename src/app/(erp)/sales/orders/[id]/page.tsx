@@ -10,7 +10,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
 import { ResponsiveContainer } from "@/components/ui/responsive-container";
 import { hasPermission } from "@/modules/access/domain/principal";
-import { formatSalesMoney } from "@/modules/sales/domain/sales-orders";
+import { describeLineScheme, formatSalesMoney } from "@/modules/sales/domain/sales-orders";
 import { requirePermission } from "@/server/auth/server-guards";
 import { PrismaSalesOrderRepository } from "@/server/sales/prisma-sales-order-repository";
 import {
@@ -174,6 +174,11 @@ function OrderLines({
                 </td>
                 <td className="p-3">
                   {line.discount1Percent}% + {line.discount2Percent}% / {line.taxPercent}%
+                  {describeLineScheme(line) ? (
+                    <span className="block text-xs text-[var(--muted)]">
+                      {describeLineScheme(line)}
+                    </span>
+                  ) : null}
                 </td>
                 <td className="p-3 font-semibold">{formatSalesMoney(line.netAmount)}</td>
                 <td className="p-3">

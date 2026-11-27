@@ -52,6 +52,12 @@ export type ItemRecord = {
     reprocessShelfLifeDays: number | null;
     /** BUG-39: normal shelf life; pre-fills production output expiry. */
     shelfLifeDays: number | null;
+    /** ASI parity (T2): sales defaults that pre-fill order lines. */
+    saleRatePerCarton: string | null;
+    schemeQty: number | null;
+    schemeBonus: number | null;
+    mrp: string | null;
+    salesTaxPercent: string | null;
   } | null;
 };
 
@@ -90,6 +96,11 @@ export type ItemInput =
       piecesPerCarton: number;
       reprocessShelfLifeDays?: number | undefined;
       shelfLifeDays?: number | undefined;
+      saleRatePerCarton?: string | undefined;
+      schemeQty?: number | undefined;
+      schemeBonus?: number | undefined;
+      mrp?: string | undefined;
+      salesTaxPercent?: string | undefined;
     });
 
 export type MasterDataRepository = {

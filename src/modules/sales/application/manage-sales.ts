@@ -60,6 +60,15 @@ const customerSchema = base.extend({
     (v) => (String(v ?? "").trim() ? Number(v) : null),
     z.number().int().min(0).max(3650).nullable(),
   ),
+  // ASI parity (T2): the customer's usual discount %, pre-filled on order lines.
+  defaultDiscountPercent: z.preprocess(
+    (v) => String(v ?? "").trim() || null,
+    z
+      .string()
+      .regex(/^\d{1,3}(\.\d{1,4})?$/, "Default discount must be a percentage, e.g. 12 or 12.5.")
+      .refine((value) => Number(value) <= 100, "Default discount cannot exceed 100%.")
+      .nullable(),
+  ),
   notes: optionalText(1000),
 });
 

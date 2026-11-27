@@ -9,6 +9,10 @@ export type SalesOrderLineInput = {
   discount1Percent: string;
   discount2Percent: string;
   taxPercent: string;
+  /** ASI trade scheme X+Y; with 0+0, schemePerCarton is a flat price-off per carton. */
+  schemeQty?: string | undefined;
+  schemeBonus?: string | undefined;
+  schemePerCarton?: string | undefined;
   notes?: string | undefined;
 };
 export type SalesOrderInput = {
@@ -30,6 +34,10 @@ export type SalesOrderCatalogItem = {
   name: string;
   piecesPerCarton: number;
   availablePieces: string;
+  saleRatePerCarton?: string | null;
+  schemeQty?: number | null;
+  schemeBonus?: number | null;
+  salesTaxPercent?: string | null;
 };
 export type SalesOrderCustomerOption = {
   id: string;
@@ -43,6 +51,7 @@ export type SalesOrderCustomerOption = {
   routeName: string | null;
   paymentTermsDays: number | null;
   creditLimit: string | null;
+  defaultDiscountPercent?: string | null;
 };
 export type SalesOrderReferences = {
   customers: readonly SalesOrderCustomerOption[];
@@ -58,6 +67,7 @@ export type SalesOrderLineRecord = SalesOrderLineInput & {
   totalPieces: string;
   pieceRate: string;
   grossAmount: string;
+  schemeAmount: string;
   discountAmount: string;
   taxAmount: string;
   netAmount: string;

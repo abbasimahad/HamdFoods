@@ -93,6 +93,11 @@ export class PrismaMasterDataRepository implements MasterDataRepository, MasterD
             piecesPerCarton: row.finishedGoodProfile.piecesPerCarton,
             reprocessShelfLifeDays: row.finishedGoodProfile.reprocessShelfLifeDays,
             shelfLifeDays: row.finishedGoodProfile.shelfLifeDays,
+            saleRatePerCarton: row.finishedGoodProfile.saleRatePerCarton?.toString() ?? null,
+            schemeQty: row.finishedGoodProfile.schemeQty,
+            schemeBonus: row.finishedGoodProfile.schemeBonus,
+            mrp: row.finishedGoodProfile.mrp?.toString() ?? null,
+            salesTaxPercent: row.finishedGoodProfile.salesTaxPercent?.toString() ?? null,
           }
         : null,
     }));
@@ -324,6 +329,18 @@ export class PrismaMasterDataRepository implements MasterDataRepository, MasterD
               "Net-content unit must be a supported mass or volume unit.",
             );
           }
+          if ((input.schemeQty ?? 0) > 0 !== (input.schemeBonus ?? 0) > 0)
+            throw new MasterDataRepositoryError(
+              "invalid-reference",
+              "A default scheme needs both X and Y (for example 12+1), or leave both blank.",
+            );
+          const salesDefaults = {
+            saleRatePerCarton: input.saleRatePerCarton ?? null,
+            schemeQty: input.schemeQty || null,
+            schemeBonus: input.schemeBonus || null,
+            mrp: input.mrp ?? null,
+            salesTaxPercent: input.salesTaxPercent ?? null,
+          };
           await transaction.finishedGoodProfile.upsert({
             where: { itemId },
             create: {
@@ -335,6 +352,7 @@ export class PrismaMasterDataRepository implements MasterDataRepository, MasterD
               piecesPerCarton: input.piecesPerCarton,
               reprocessShelfLifeDays: input.reprocessShelfLifeDays ?? null,
               shelfLifeDays: input.shelfLifeDays ?? null,
+              ...salesDefaults,
             },
             update: {
               netContentQuantity: input.netContentQuantity,
@@ -343,6 +361,7 @@ export class PrismaMasterDataRepository implements MasterDataRepository, MasterD
               piecesPerCarton: input.piecesPerCarton,
               reprocessShelfLifeDays: input.reprocessShelfLifeDays ?? null,
               shelfLifeDays: input.shelfLifeDays ?? null,
+              ...salesDefaults,
             },
           });
         }

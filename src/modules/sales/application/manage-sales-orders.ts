@@ -20,6 +20,9 @@ const line = z.object({
   discount1Percent: z.string().trim().max(30).default("0"),
   discount2Percent: z.string().trim().max(30).default("0"),
   taxPercent: z.string().trim().max(30).default("0"),
+  schemeQty: z.string().trim().max(10).default("0"),
+  schemeBonus: z.string().trim().max(10).default("0"),
+  schemePerCarton: z.string().trim().max(61).default("0"),
   notes: optional(1000),
 });
 const inputSchema = z.object({
