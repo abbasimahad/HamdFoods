@@ -399,3 +399,31 @@ The final sidebar/workflow classification is recorded in `docs/testing/workflow-
 ### Production deployment note (resolved 2026-09-14)
 
 The production-migrate action was initially blocked by this environment's own permission control (see the original incident record in `progress.md`). On retry it succeeded: `prisma migrate deploy` applied `20260914170607_purchase_invoices_matching_variance` cleanly, the `HamdFoodsERP` task was restarted, and health/listener/route checks all passed with zero business-data mutation beyond the additive schema change. Production is fully synced as of this closure.
+
+## ASI parity (2026-11-27)
+
+The features of the client's legacy A.S.I software were compared screen by screen, field by field
+and report by report. The missing ones were added on branch `feat/asi-parity`. The plan, gap list
+and deliberate exclusions are in `docs/plans/2026-11-27-asi-parity.md`; the contracts are in
+`docs/specs/2026-11-27-asi-parity-design.md`.
+
+What was added:
+
+- **Vouchers:** Party Vouchers (customer and supplier opening balances, customer paid our supplier).
+- **Sales pricing:** trade scheme X+Y on sales lines, customer default discount, and finished-good
+  sales defaults.
+- **Invoices:** invoice freight deduction posting to Freight Out, the dispatch bilty number, and
+  three invoice print layouts.
+- **Receipts:** receipt-book numbers on receipts.
+- **Expense groups:** with a budget % of net sales.
+- **Batches and masters:** Copy Batch, product CSV/Excel export, the same-name-same-city guard for
+  customers and suppliers, area local/upcountry, and salesperson address.
+- **Reports:** 15 report pages under `/reports`. They cover stocks, the stock ledger, sales
+  (5 views), sales returns, purchases (4 views), expenses (summary, detail, six months), sales vs
+  expense, production, the P&L account, balances by party or account type, the account-range
+  ledger, cost vs sales, receipts vs vouchers, and gate pass vs invoices.
+
+Seven additive migrations (`20261127100000` to `20261127150000`); no existing posting function was
+removed. The sales-invoice revenue journal gains an optional Freight Out debit line.
+`src/test/asi-parity.integration.test.ts` cross-checks every report against its authoritative
+figure, and `e2e/asi-parity.spec.ts` renders every new page.
