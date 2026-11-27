@@ -20,6 +20,13 @@ import {
   parseDispatchNumber,
   receiptsVsVouchers,
 } from "@/server/reports/audit-reports";
+import {
+  addFact,
+  emptyTotals,
+  invoiceHeaders,
+  salesFacts,
+  salesReturnLines,
+} from "@/server/reports/sales-reports";
 import { STOCK_COLUMNS, stockLedger, stocksReport } from "@/server/reports/stock-reports";
 import { PrismaCustomerPaymentRepository } from "@/server/sales/prisma-customer-payment-repository";
 import { PrismaInventoryRepository } from "@/server/inventory/prisma-inventory-repository";
@@ -545,5 +552,39 @@ describe("ASI parity T7: stock reports", () => {
       filter: "SALES",
     });
     expect(sales!.rows.every((row) => row.type === "Sale")).toBe(true);
+  });
+});
+
+describe("ASI parity T8: sales reports", () => {
+  it("sales facts agree with posted invoices and completed returns", async () => {
+    const from = new Date("2026-01-01T00:00:00.000Z");
+    const to = new Date("2099-12-31T00:00:00.000Z");
+    const facts = await salesFacts({ from, to, customerId: state.customerId });
+    const invoices = await prisma.salesInvoice.findMany({
+      where: { status: "POSTED", customerId: state.customerId },
+      include: { lines: true },
+    });
+    const sales = facts.filter((fact) => fact.kind === "SALE");
+    const gross = invoices
+      .flatMap((invoice) => invoice.lines)
+      .reduce((total, line) => total.add(line.grossAmount.toString()), new Decimal(0));
+    expect(sales.reduce((total, fact) => total.add(fact.gross), new Decimal(0)).toFixed(2)).toBe(
+      gross.toFixed(2),
+    );
+    // Net = gross - scheme - discount (excluding tax), line by line.
+    for (const fact of sales)
+      expect(fact.gross.sub(fact.scheme).sub(fact.discount).toFixed(2)).toBe(fact.net.toFixed(2));
+    const returns = facts.filter((fact) => fact.kind === "RETURN");
+    expect(returns.length).toBeGreaterThan(0);
+    expect(returns.every((fact) => fact.net.isNegative() && fact.pieces.isNegative())).toBe(true);
+    const totals = facts.reduce((all, fact) => addFact(all, fact), emptyTotals());
+    expect(totals.net.toFixed(2)).toBe(
+      totals.gross.sub(totals.scheme).sub(totals.discount).sub(totals.returns).toFixed(2),
+    );
+    const headers = await invoiceHeaders({ from, to, customerId: state.customerId });
+    expect(headers.size).toBe(invoices.length);
+    const lines = await salesReturnLines({ from, to, customerId: state.customerId });
+    expect(lines.length).toBeGreaterThan(0);
+    expect(lines[0]!.outcome).toMatch(/\S/);
   });
 });

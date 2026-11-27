@@ -31,6 +31,18 @@ const groups: readonly {
     ],
   },
   {
+    title: "Sales reports",
+    permission: "sales.view",
+    links: [
+      ["Customer-wise Sales Invoices", "/reports/sales?view=invoices"],
+      ["Sales by Customer", "/reports/sales?view=customers"],
+      ["Sales by Product", "/reports/sales?view=products"],
+      ["Customer / Invoice wise (with returns)", "/reports/sales?view=customer-invoices"],
+      ["Single Product Sale Activity", "/reports/sales?view=activity"],
+      ["Sales Returns", "/reports/sales-returns"],
+    ],
+  },
+  {
     title: "Purchasing & cash",
     permission: "accounting.view",
     links: [
