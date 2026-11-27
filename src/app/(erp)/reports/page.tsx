@@ -58,6 +58,8 @@ const groups: readonly {
     links: [
       ["Payables Aging", "/accounting/reports/payables-aging"],
       ["Expense & Treasury Analysis", "/accounting/reports/expenses-treasury"],
+      ["Expenses Report (by group, detail, six months)", "/reports/expenses"],
+      ["Sales vs Expense Analysis (budget)", "/reports/sales-vs-expense"],
     ],
   },
   {

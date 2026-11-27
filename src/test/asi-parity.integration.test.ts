@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import type { ApplicationPrincipal } from "@/modules/access/domain/principal";
 import { postSingleInventory } from "@/modules/inventory/application/posting";
-import { inventoryValuation } from "@/server/accounting/financial-reporting";
+import { inventoryValuation, profitAndLoss } from "@/server/accounting/financial-reporting";
 import { reconciliation } from "@/server/accounting/prisma-accounting-repository";
 import {
   assignExpenseGroup,
@@ -20,6 +20,7 @@ import {
   parseDispatchNumber,
   receiptsVsVouchers,
 } from "@/server/reports/audit-reports";
+import { expenseAccounts, salesVsExpense } from "@/server/reports/expense-reports";
 import { purchaseFacts } from "@/server/reports/purchase-reports";
 import {
   addFact,
@@ -619,5 +620,28 @@ describe("ASI parity T9: purchase reports", () => {
         new Decimal(line.purchaseOrderLine.grossAmount.toString()).toFixed(2),
       );
     }
+  });
+});
+
+describe("ASI parity T10: expense reports", () => {
+  it("expenses total equals P&L operating expenses; net sales equals the P&L", async () => {
+    const range = {
+      from: new Date("2026-01-01T00:00:00.000Z"),
+      to: new Date("2099-12-31T00:00:00.000Z"),
+    };
+    const [accounts, pnl, analysis] = await Promise.all([
+      expenseAccounts({ ...range, withLines: true }),
+      profitAndLoss(range),
+      salesVsExpense(range),
+    ]);
+    const total = accounts.reduce((sum, row) => sum.add(row.amount), new Decimal(0));
+    expect(total.toFixed(2)).toBe(new Decimal(pnl.operatingExpenses).toFixed(2));
+    for (const account of accounts)
+      expect(
+        account.lines.reduce((sum, line) => sum.add(line.amount), new Decimal(0)).toFixed(2),
+      ).toBe(account.amount.toFixed(2));
+    expect(analysis.netSales).toBe(new Decimal(pnl.netSales).toFixed(2));
+    const grouped = analysis.rows.reduce((sum, row) => sum.add(row.actual), new Decimal(0));
+    expect(grouped.toFixed(2)).toBe(total.toFixed(2));
   });
 });
