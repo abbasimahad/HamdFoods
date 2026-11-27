@@ -7,6 +7,7 @@ import {
 } from "@/server/accounting/payment-effectiveness";
 import { customerInvoiceSettlement } from "@/server/sales/customer-invoice-settlement";
 import { prisma } from "@/server/db/prisma";
+import { openPayableDocumentWhere } from "@/server/accounting/prisma-party-voucher-repository";
 import { endOfFactoryLocalDay } from "@/server/shared/factory-local-time";
 
 export type ReportRange = { from: Date; to: Date };
@@ -258,8 +259,7 @@ export async function receivableAging(asOf: Date) {
 export async function payableAging(asOf: Date) {
   const entries = await prisma.supplierPayableLedgerEntry.findMany({
     where: {
-      signedAmount: { gt: 0 },
-      sourceType: { not: "SUPPLIER_PAYMENT_REVERSAL" },
+      ...(await openPayableDocumentWhere()),
       entryDate: { lte: asOf },
     },
     include: {

@@ -54,6 +54,7 @@ export type DirectAccountJournalLineInput = {
   credit?: string;
   description?: string;
   supplierId?: string;
+  customerId?: string;
 };
 
 export async function postDirectAccountJournal(
@@ -113,6 +114,7 @@ export async function postDirectAccountJournal(
           debit: line.debit.toFixed(6),
           credit: line.credit.toFixed(6),
           supplierId: line.supplierId ?? null,
+          customerId: line.customerId ?? null,
         })),
       },
     },
@@ -1781,6 +1783,8 @@ export function accountingSourceAuditEntityType(sourceType: AccountingSourceType
   if (sourceType === "PURCHASE_INVOICE_VARIANCE" || sourceType === "PURCHASE_INVOICE_REVERSAL")
     return "PURCHASE_INVOICE" as const;
   if (sourceType === "VALUATION_ADJUSTMENT") return "VALUATION_ADJUSTMENT" as const;
+  if (sourceType === "PARTY_VOUCHER" || sourceType === "PARTY_VOUCHER_REVERSAL")
+    return "PARTY_VOUCHER" as const;
   if (
     sourceType === "PRODUCTION_OUTPUT" ||
     sourceType === "PRODUCTION_CONSUMPTION" ||

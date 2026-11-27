@@ -178,6 +178,7 @@ enum CustomerLedgerEntryType {
   DEBIT_NOTE
   OPENING_BALANCE
   ADJUSTMENT
+  PAID_TO_SUPPLIER
 }
 
 enum CustomerPaymentStatus {
@@ -484,6 +485,7 @@ enum AuditEntityType {
   COMPANY_PROFILE
   LICENSE
   SOFTWARE_UPDATE
+  PARTY_VOUCHER
 }
 
 enum AuditReasonCode {
@@ -565,6 +567,8 @@ enum AccountingSourceType {
   INVENTORY_WRITE_OFF_REVERSAL
   PURCHASE_INVOICE_VARIANCE
   PURCHASE_INVOICE_REVERSAL
+  PARTY_VOUCHER
+  PARTY_VOUCHER_REVERSAL
 }
 
 enum TreasuryAccountType {
@@ -609,6 +613,7 @@ enum SupplierLedgerEntryType {
   OPENING_BALANCE
   ADJUSTMENT
   PURCHASE_INVOICE_VARIANCE
+  PAID_BY_CUSTOMER
 }
 
 enum QcRejectionReason {
@@ -703,6 +708,8 @@ model User {
   treasuryTransfersCreated     TreasuryTransfer[]              @relation("TreasuryTransferCreatedBy")
   treasuryTransfersPosted      TreasuryTransfer[]              @relation("TreasuryTransferPostedBy")
   treasuryTransfersCancelled   TreasuryTransfer[]              @relation("TreasuryTransferCancelledBy")
+  partyVouchersCreated         PartyVoucher[]                  @relation("PartyVoucherCreatedBy")
+  partyVouchersReversed        PartyVoucher[]                  @relation("PartyVoucherReversedBy")
   reprocessDocumentsInitiated  ReprocessDocument[]             @relation("ReprocessInitiatedBy")
   reprocessDocumentsCompleted  ReprocessDocument[]             @relation("ReprocessCompletedBy")
   reprocessDocumentsCancelled  ReprocessDocument[]             @relation("ReprocessCancelledBy")
@@ -1087,6 +1094,7 @@ model Supplier {
   inventoryLots        InventoryLot[]
   purchaseReturns      PurchaseReturn[]
   payableLedgerEntries SupplierPayableLedgerEntry[]
+  partyVouchers        PartyVoucher[]
   supplierPayments     SupplierPayment[]
   expenseVouchers      ExpenseVoucher[]
   purchaseInvoices     PurchaseInvoice[]
@@ -1222,6 +1230,7 @@ model Customer {
   salesReturns          SalesReturn[]
   customerPayments      CustomerPayment[]
   customerLedgerEntries CustomerLedgerEntry[]
+  partyVouchers         PartyVoucher[]
 
   @@index([active, name])
   @@index([customerGroupId, active])
@@ -3309,4 +3318,62 @@ model AccountingPostingBlock {
 
   @@index([resolvedAt, sourceType, createdAt])
   @@map("accounting_posting_block")
+}
+
+/// ASI parity (T1/T6): customer and supplier opening balances, and a customer paying one of our
+/// suppliers directly. Posted on save; corrected only by reversal.
+enum PartyVoucherKind {
+  CUSTOMER_OPENING_BALANCE
+  SUPPLIER_OPENING_BALANCE
+  CUSTOMER_PAID_SUPPLIER
+}
+
+enum PartyVoucherSide {
+  DEBIT
+  CREDIT
+}
+
+enum PartyVoucherStatus {
+  POSTED
+  REVERSED
+}
+
+model PartyVoucher {
+  id                  String             @id @default(uuid())
+  number              String             @unique
+  kind                PartyVoucherKind
+  voucherDate         DateTime           @db.Date
+  customerId          String?
+  supplierId          String?
+  /// Opening balances only: DEBIT = the party owes us, CREDIT = we owe the party.
+  side                PartyVoucherSide?
+  amount              Decimal            @db.Decimal(24, 6)
+  manualReceiptNumber String?
+  remarks             String?
+  status              PartyVoucherStatus @default(POSTED)
+  journalId           String?
+  createdByUserId     String
+  createdAt           DateTime           @default(now())
+  reversalDate        DateTime?          @db.Date
+  reversalReason      String?
+  reversalJournalId   String?
+  reversedByUserId    String?
+  reversedAt          DateTime?
+  customer            Customer?          @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  supplier            Supplier?          @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  createdBy           User               @relation("PartyVoucherCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  reversedBy          User?              @relation("PartyVoucherReversedBy", fields: [reversedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([kind, voucherDate])
+  @@index([customerId, voucherDate])
+  @@index([supplierId, voucherDate])
+  @@index([manualReceiptNumber])
+  @@map("party_voucher")
+}
+
+model PartyVoucherSequence {
+  year      Int @id
+  nextValue Int
+
+  @@map("party_voucher_sequence")
 }

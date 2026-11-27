@@ -17,6 +17,7 @@ import {
   effectiveSupplierPaymentWhere,
 } from "./payment-effectiveness";
 import { prisma } from "@/server/db/prisma";
+import { openPayableDocumentWhere } from "./prisma-party-voucher-repository";
 
 export type SubledgerKind = "receivable" | "payable";
 export type SubledgerParty = { id: string; code: string; name: string };
@@ -355,8 +356,7 @@ async function loadPayableData(partyIds: readonly string[], asOf: Date) {
     prisma.supplierPayableLedgerEntry.findMany({
       where: {
         supplierId: { in: [...partyIds] },
-        signedAmount: { gt: 0 },
-        sourceType: { not: "SUPPLIER_PAYMENT_REVERSAL" },
+        ...(await openPayableDocumentWhere()),
         entryDate: { lte: asOf },
       },
       include: {

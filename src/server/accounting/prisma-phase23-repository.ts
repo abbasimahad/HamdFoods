@@ -9,6 +9,7 @@ import {
   isEffectivePostedPayment,
 } from "@/server/accounting/payment-effectiveness";
 import { recordAuditEvent } from "@/server/audit/audit-event";
+import { openPayableDocumentWhere } from "@/server/accounting/prisma-party-voucher-repository";
 import {
   AccountingPostingError,
   postDirectAccountJournal,
@@ -917,8 +918,7 @@ export async function supplierOpenItems(supplierId: string) {
   const entries = await prisma.supplierPayableLedgerEntry.findMany({
     where: {
       supplierId,
-      signedAmount: { gt: 0 },
-      sourceType: { not: "SUPPLIER_PAYMENT_REVERSAL" },
+      ...(await openPayableDocumentWhere()),
     },
     include: {
       allocations: { where: { supplierPayment: effectiveSupplierPaymentWhere() } },
@@ -1019,8 +1019,7 @@ async function prepareAllocations(
     where: {
       id: { in: allocations.map((line) => line.payableLedgerEntryId) },
       supplierId,
-      signedAmount: { gt: 0 },
-      sourceType: { not: "SUPPLIER_PAYMENT_REVERSAL" },
+      ...(await openPayableDocumentWhere(tx)),
     },
     include: { allocations: { where: { supplierPayment: effectiveSupplierPaymentWhere() } } },
   });
