@@ -10,6 +10,12 @@ import {
   savePartyVoucher,
 } from "@/server/accounting/prisma-party-voucher-repository";
 import { prisma } from "@/server/db/prisma";
+import {
+  gatePassVsInvoices,
+  parseDispatchNumber,
+  receiptsVsVouchers,
+} from "@/server/reports/audit-reports";
+import { PrismaCustomerPaymentRepository } from "@/server/sales/prisma-customer-payment-repository";
 import { PrismaInventoryRepository } from "@/server/inventory/prisma-inventory-repository";
 import { PrismaSalesDispatchRepository } from "@/server/sales/prisma-sales-dispatch-repository";
 import {
@@ -161,6 +167,7 @@ describe("ASI parity T1/T6: party vouchers", () => {
   });
 
   it("customer paying our supplier reduces both balances in one voucher", async () => {
+    const slip = String(800000 + Math.floor(Math.random() * 90000));
     const before = await controlDifferences();
     const customerBefore = await customerBalance(state.customerId);
     const supplierBefore = await supplierBalance(state.supplierId);
@@ -170,7 +177,7 @@ describe("ASI parity T1/T6: party vouchers", () => {
       customerId: state.customerId,
       supplierId: state.supplierId,
       amount: "1100.50",
-      manualReceiptNumber: "22438",
+      manualReceiptNumber: slip,
       remarks: "Customer payment to supplier",
     });
     expect((await customerBalance(state.customerId)).sub(customerBefore).toFixed(2)).toBe(
@@ -181,7 +188,7 @@ describe("ASI parity T1/T6: party vouchers", () => {
     );
     expect(await controlDifferences()).toEqual(before);
     const voucher = await prisma.partyVoucher.findUniqueOrThrow({ where: { id } });
-    expect(voucher.manualReceiptNumber).toBe("22438");
+    expect(voucher.manualReceiptNumber).toBe(slip);
   });
 
   it("the database refuses to rewrite or delete a posted voucher", async () => {
@@ -404,5 +411,48 @@ describe("ASI parity T3: freight deduction and invoice print data", () => {
     expect(new Decimal(balances!.currentBalance).sub(balances!.previousBalance).toFixed(2)).toBe(
       net.sub("25.50").toFixed(2),
     );
+  });
+});
+
+describe("ASI parity T4: receipt-book numbers", () => {
+  it("refuses a slip twice and reports used, missing and posted slips", async () => {
+    const payments = new PrismaCustomerPaymentRepository();
+    const slip = 900000 + Math.floor(Math.random() * 90000);
+    const first = await payments.createCustomerPayment({
+      customerId: state.customerId,
+      paymentDate: "2026-10-10",
+      method: "CASH",
+      totalAmount: "125",
+      manualReceiptNumber: String(slip),
+      notes: "c/r by salesman",
+      allocations: [],
+      actorUserId: state.actorUserId,
+    });
+    await payments.postCustomerPayment(first, state.actorUserId);
+    await expect(
+      payments.createCustomerPayment({
+        customerId: state.customerId,
+        paymentDate: "2026-10-10",
+        method: "CASH",
+        totalAmount: "10",
+        manualReceiptNumber: String(slip),
+        allocations: [],
+        actorUserId: state.actorUserId,
+      }),
+    ).rejects.toThrow(/already used/);
+    const report = await receiptsVsVouchers(slip - 1, slip + 1);
+    expect(report.rows.map((row) => row.status)).toEqual(["MISSING", "USED", "MISSING"]);
+    expect(report.rows[1]!.entries[0]!.amount).toBe("125");
+    expect(report.total).toBe("125.00");
+  });
+
+  it("lists dispatches as gate passes with their invoices", async () => {
+    const dispatch = await prisma.salesDispatch.findFirstOrThrow({
+      where: { id: state.dispatchId },
+    });
+    const parsed = parseDispatchNumber(dispatch.number)!;
+    const report = await gatePassVsInvoices(parsed.year, parsed.sequence, parsed.sequence);
+    expect(report.rows[0]!.status).toBe("INVOICED");
+    expect(report.rows[0]!.invoices.map((invoice) => invoice.id)).toContain(state.invoiceId);
   });
 });

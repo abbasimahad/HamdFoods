@@ -62,6 +62,9 @@ export default async function CustomerPaymentPrintPage({
               : formatMoney(payment.totalAmount, "")}
           </p>
           <p>Reference: {payment.referenceNumber ?? "-"}</p>
+          {payment.manualReceiptNumber ? (
+            <p>Receipt book no.: {payment.manualReceiptNumber}</p>
+          ) : null}
         </div>
       </section>
       <table className="w-full text-sm">

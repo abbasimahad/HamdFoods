@@ -22,6 +22,7 @@ const payment = z.object({
   method: z.nativeEnum(CustomerPaymentMethod),
   totalAmount: z.string().trim().max(30),
   referenceNumber: optional(120),
+  manualReceiptNumber: optional(40),
   bankName: optional(160),
   chequeNumber: optional(120),
   chequeDate: optional(20),

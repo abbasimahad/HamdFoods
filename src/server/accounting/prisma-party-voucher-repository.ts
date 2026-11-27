@@ -89,6 +89,31 @@ export async function savePartyVoucher(actorUserId: string, input: SavePartyVouc
         );
     }
     const manualReceiptNumber = input.manualReceiptNumber?.trim() || null;
+    if (manualReceiptNumber) {
+      const [payment, voucher] = await Promise.all([
+        tx.customerPayment.findFirst({
+          where: {
+            status: { in: ["DRAFT", "POSTED"] },
+            reversalOfId: null,
+            reversalPayment: { is: null },
+            manualReceiptNumber: { equals: manualReceiptNumber, mode: "insensitive" },
+          },
+          select: { number: true },
+        }),
+        tx.partyVoucher.findFirst({
+          where: {
+            status: "POSTED",
+            manualReceiptNumber: { equals: manualReceiptNumber, mode: "insensitive" },
+          },
+          select: { number: true },
+        }),
+      ]);
+      const used = payment?.number ?? voucher?.number;
+      if (used)
+        throw new PartyVoucherError(
+          `Receipt no. ${manualReceiptNumber} is already used on ${used}.`,
+        );
+    }
     const remarks = input.remarks?.trim() || null;
     const number = await nextNumber(tx, input.voucherDate);
     // The journal is posted first under a pre-assigned id so the voucher row is written once,

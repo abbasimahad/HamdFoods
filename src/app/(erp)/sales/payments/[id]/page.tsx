@@ -71,6 +71,7 @@ export default async function CustomerPaymentDetailPage({
         </p>
         <p>Amount: {formatMoney(payment.totalAmount, "")}</p>
         <p>Reference: {payment.referenceNumber ?? "-"}</p>
+        <p>Receipt book no.: {payment.manualReceiptNumber ?? "-"}</p>
         <p>
           Bank / cheque:{" "}
           {[payment.bankName, payment.chequeNumber, formatFactoryDate(payment.chequeDate)]

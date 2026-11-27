@@ -1687,42 +1687,45 @@ model SalesReturnSequence {
 }
 
 model CustomerPayment {
-  id                 String                      @id @default(uuid())
-  number             String                      @unique
-  customerId         String
-  paymentDate        DateTime                    @db.Date
-  method             CustomerPaymentMethod
-  totalAmount        Decimal                     @db.Decimal(24, 6)
-  referenceNumber    String?
-  bankName           String?
-  chequeNumber       String?
-  chequeDate         DateTime?                   @db.Date
-  notes              String?
-  status             CustomerPaymentStatus       @default(DRAFT)
-  createdByUserId    String
-  postedByUserId     String?
-  postedAt           DateTime?
-  cancelledByUserId  String?
-  cancelledAt        DateTime?
-  cancellationReason String?
-  reversalOfId       String?                     @unique
-  reversalReason     String?
-  treasuryAccountId  String?
-  createdAt          DateTime                    @default(now())
-  updatedAt          DateTime                    @updatedAt
-  customer           Customer                    @relation(fields: [customerId], references: [id], onDelete: Restrict)
-  treasuryAccount    TreasuryAccount?            @relation(fields: [treasuryAccountId], references: [id], onDelete: Restrict)
-  createdBy          User                        @relation("CustomerPaymentCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict)
-  postedBy           User?                       @relation("CustomerPaymentPostedBy", fields: [postedByUserId], references: [id], onDelete: Restrict)
-  cancelledBy        User?                       @relation("CustomerPaymentCancelledBy", fields: [cancelledByUserId], references: [id], onDelete: Restrict)
-  reversalOf         CustomerPayment?            @relation("CustomerPaymentReversal", fields: [reversalOfId], references: [id], onDelete: Restrict)
-  reversalPayment    CustomerPayment?            @relation("CustomerPaymentReversal")
-  allocations        CustomerPaymentAllocation[]
-  ledgerEntry        CustomerLedgerEntry?
+  id                  String                      @id @default(uuid())
+  number              String                      @unique
+  customerId          String
+  paymentDate         DateTime                    @db.Date
+  method              CustomerPaymentMethod
+  totalAmount         Decimal                     @db.Decimal(24, 6)
+  referenceNumber     String?
+  /// ASI parity (T4): the slip number from the manual receipt book.
+  manualReceiptNumber String?
+  bankName            String?
+  chequeNumber        String?
+  chequeDate          DateTime?                   @db.Date
+  notes               String?
+  status              CustomerPaymentStatus       @default(DRAFT)
+  createdByUserId     String
+  postedByUserId      String?
+  postedAt            DateTime?
+  cancelledByUserId   String?
+  cancelledAt         DateTime?
+  cancellationReason  String?
+  reversalOfId        String?                     @unique
+  reversalReason      String?
+  treasuryAccountId   String?
+  createdAt           DateTime                    @default(now())
+  updatedAt           DateTime                    @updatedAt
+  customer            Customer                    @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  treasuryAccount     TreasuryAccount?            @relation(fields: [treasuryAccountId], references: [id], onDelete: Restrict)
+  createdBy           User                        @relation("CustomerPaymentCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  postedBy            User?                       @relation("CustomerPaymentPostedBy", fields: [postedByUserId], references: [id], onDelete: Restrict)
+  cancelledBy         User?                       @relation("CustomerPaymentCancelledBy", fields: [cancelledByUserId], references: [id], onDelete: Restrict)
+  reversalOf          CustomerPayment?            @relation("CustomerPaymentReversal", fields: [reversalOfId], references: [id], onDelete: Restrict)
+  reversalPayment     CustomerPayment?            @relation("CustomerPaymentReversal")
+  allocations         CustomerPaymentAllocation[]
+  ledgerEntry         CustomerLedgerEntry?
 
   @@index([customerId, paymentDate])
   @@index([status, paymentDate])
   @@index([treasuryAccountId])
+  @@index([manualReceiptNumber])
   @@map("customer_payment")
 }
 

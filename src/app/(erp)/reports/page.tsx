@@ -48,6 +48,14 @@ const groups: readonly {
     ],
   },
   {
+    title: "Audit (receipt book and gate pass)",
+    permission: "accounting.view",
+    links: [
+      ["Receipts vs Vouchers", "/reports/receipts-vs-vouchers"],
+      ["Gate Pass vs Invoices", "/reports/gate-pass-vs-invoices"],
+    ],
+  },
+  {
     title: "Production costing",
     permission: "accounting.view",
     links: [

@@ -109,6 +109,9 @@ export class PrismaCustomerPaymentRepository implements CustomerPaymentRepositor
               { number: { contains: query.query, mode: "insensitive" as const } },
               { customer: { name: { contains: query.query, mode: "insensitive" as const } } },
               { referenceNumber: { contains: query.query, mode: "insensitive" as const } },
+              {
+                manualReceiptNumber: { contains: query.query, mode: "insensitive" as const },
+              },
             ],
           }
         : {}),
@@ -492,6 +495,22 @@ async function savePayment(
         `Reference ${reference} is already used on payment ${duplicate.number} for this customer.`,
       );
   }
+  // ASI parity (T4): a receipt-book slip is used once. A cancelled or reversed receipt frees it.
+  const slip = input.manualReceiptNumber?.trim();
+  if (slip) {
+    const [payment, voucher] = await Promise.all([
+      transaction.customerPayment.findFirst({
+        where: { ...liveInstrument, manualReceiptNumber: { equals: slip, mode: "insensitive" } },
+        select: { number: true },
+      }),
+      transaction.partyVoucher.findFirst({
+        where: { status: "POSTED", manualReceiptNumber: { equals: slip, mode: "insensitive" } },
+        select: { number: true },
+      }),
+    ]);
+    const used = payment?.number ?? voucher?.number;
+    if (used) throw problem("invalid-reference", `Receipt no. ${slip} is already used on ${used}.`);
+  }
   // BUG-25: the separate cheque-number field was never checked, so the same cheque could be
   // recorded twice under different references.
   const chequeNumber = input.chequeNumber?.trim();
@@ -532,6 +551,7 @@ async function savePayment(
     method: input.method,
     totalAmount: totalAmount.toFixed(),
     referenceNumber: input.referenceNumber ?? null,
+    manualReceiptNumber: slip || null,
     bankName: input.bankName ?? null,
     chequeNumber: input.chequeNumber?.trim() || null,
     chequeDate,
@@ -678,6 +698,7 @@ function mapPayment(payment: PaymentRow): CustomerPaymentRecord {
         ? nonNegative(new Decimal(payment.totalAmount.toString()).sub(allocatedAmount)).toFixed()
         : "0",
     referenceNumber: payment.referenceNumber,
+    manualReceiptNumber: payment.manualReceiptNumber,
     bankName: payment.bankName,
     chequeNumber: payment.chequeNumber,
     chequeDate: payment.chequeDate,

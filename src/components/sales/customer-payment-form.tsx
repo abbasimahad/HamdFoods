@@ -214,6 +214,16 @@ export function CustomerPaymentForm({
             />
           </label>
           <label className="text-sm font-medium">
+            Receipt book no.
+            <input
+              className="mt-1 block min-h-11 w-full rounded-lg border border-[var(--border)] px-3"
+              defaultValue={initial?.manualReceiptNumber ?? ""}
+              maxLength={40}
+              name="manualReceiptNumber"
+              placeholder="Slip number"
+            />
+          </label>
+          <label className="text-sm font-medium">
             Bank
             <input
               className="mt-1 block min-h-11 w-full rounded-lg border border-[var(--border)] px-3"

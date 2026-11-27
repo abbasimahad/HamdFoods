@@ -8,6 +8,8 @@ export type CustomerPaymentInput = {
   method: CustomerPaymentMethod;
   totalAmount: string;
   referenceNumber?: string | undefined;
+  /** ASI parity (T4): slip number from the manual receipt book. */
+  manualReceiptNumber?: string | undefined;
   bankName?: string | undefined;
   chequeNumber?: string | undefined;
   chequeDate?: string | undefined;
@@ -51,6 +53,7 @@ export type CustomerPaymentRecord = {
   treasuryAccountId: string | null;
   treasuryAccountName: string | null;
   referenceNumber: string | null;
+  manualReceiptNumber: string | null;
   bankName: string | null;
   chequeNumber: string | null;
   chequeDate: Date | null;
