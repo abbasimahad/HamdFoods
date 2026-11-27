@@ -10,6 +10,8 @@ export type SalesInvoiceLineInput = {
 export type SalesInvoiceInput = {
   salesOrderId: string;
   invoiceDate: string;
+  /** ASI "Less freight": paid by the customer to the transporter and deducted from the bill. */
+  freightAmount?: string | undefined;
   notes?: string | undefined;
   lines: readonly SalesInvoiceLineInput[];
   actorUserId: string;
@@ -81,6 +83,8 @@ export type SalesInvoiceLineRecord = {
   taxAmount: string;
   netAmount: string;
   notes: string | null;
+  /** Weight (kg / litre) of one piece; 0 when the product has no net content. */
+  pieceWeight: string;
   allocations: readonly { lotNumber: string; expiryDate: Date | null; quantity: string }[];
 };
 export type SalesInvoiceRecord = {
@@ -106,8 +110,13 @@ export type SalesInvoiceRecord = {
   subtotal: string;
   discountTotal: string;
   taxTotal: string;
+  freightAmount: string;
   grandTotal: string;
   outstandingAmount: string;
+  /** Total weight (kg / litre) of the pieces on the invoice, for the transporter. */
+  totalWeight: string;
+  biltyNumbers: readonly string[];
+  transporters: readonly string[];
   createdByName: string;
   postedByName: string | null;
   postedAt: Date | null;

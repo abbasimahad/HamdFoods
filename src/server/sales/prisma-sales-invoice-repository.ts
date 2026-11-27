@@ -48,7 +48,7 @@ const invoiceInclude = {
   salesReturns: completedReturns,
   lines: {
     include: {
-      item: { include: { finishedGoodProfile: true } },
+      item: { include: { finishedGoodProfile: { include: { netContentUnit: true } } } },
       salesDispatch: true,
       allocations: { include: { productionLot: true } },
     },
@@ -542,7 +542,7 @@ async function saveInvoice(
       allocations: { create: allocations },
     };
   });
-  const totals = calculateSalesOrderTotals(lines);
+  const totals = withFreight(calculateSalesOrderTotals(lines), input.freightAmount);
   const dueDate = new Date(invoiceDate);
   dueDate.setUTCDate(dueDate.getUTCDate() + (order.paymentTermsDays ?? 0));
   const header = {
@@ -651,8 +651,20 @@ function mapInvoice(invoice: InvoiceRow): SalesInvoiceRecord {
     subtotal: invoice.subtotal.toString(),
     discountTotal: invoice.discountTotal.toString(),
     taxTotal: invoice.taxTotal.toString(),
+    freightAmount: invoice.freightAmount.toString(),
     grandTotal: invoice.grandTotal.toString(),
     outstandingAmount: settlement.presentationOutstanding.toFixed(),
+    totalWeight: invoice.lines
+      .reduce(
+        (total, line) =>
+          total.add(
+            new Decimal(line.totalPieces.toString()).mul(lineWeight(line.item.finishedGoodProfile)),
+          ),
+        new Decimal(0),
+      )
+      .toFixed(),
+    biltyNumbers: unique(invoice.lines.map((line) => line.salesDispatch.biltyNumber)),
+    transporters: unique(invoice.lines.map((line) => line.salesDispatch.transporter)),
     createdByName: invoice.createdBy.name,
     postedByName: invoice.postedBy?.name ?? null,
     postedAt: invoice.postedAt,
@@ -685,6 +697,7 @@ function mapInvoice(invoice: InvoiceRow): SalesInvoiceRecord {
       taxAmount: line.taxAmount.toString(),
       netAmount: line.netAmount.toString(),
       notes: line.notes,
+      pieceWeight: lineWeight(line.item.finishedGoodProfile),
       allocations: line.allocations.map((allocation) => ({
         lotNumber: allocation.productionLot.lotNumber,
         expiryDate: allocation.productionLot.expiryDate,
@@ -737,4 +750,61 @@ async function serializable<T>(operation: (transaction: Prisma.TransactionClient
       throw caught;
     }
   throw fail("conflict", "Invoice transaction conflict; retry.");
+}
+
+/** ASI "Less freight": the receivable (grandTotal) is net + tax - freight. */
+function withFreight(totals: ReturnType<typeof calculateSalesOrderTotals>, freight?: string) {
+  const amount = new Decimal(freight?.trim() || "0");
+  if (amount.isNegative() || amount.decimalPlaces() > 2)
+    throw fail("invalid-reference", "Freight must be a positive amount with up to 2 decimals.");
+  if (amount.gt(totals.grandTotal))
+    throw fail("invalid-reference", "Freight cannot be more than the invoice total.");
+  return {
+    ...totals,
+    freightAmount: amount.toFixed(6),
+    grandTotal: new Decimal(totals.grandTotal).sub(amount).toFixed(6),
+  };
+}
+
+/** Weight (kg) or volume (litre) of one piece, from the finished good's net content. */
+function lineWeight(
+  profile: { netContentQuantity: { toString(): string }; netContentUnit: { code: string } } | null,
+) {
+  if (!profile) return "0";
+  const quantity = new Decimal(profile.netContentQuantity.toString());
+  const code = profile.netContentUnit.code.toUpperCase();
+  return (code === "G" || code === "ML" ? quantity.div(1000) : quantity).toFixed();
+}
+
+function unique(values: readonly (string | null)[]) {
+  return [...new Set(values.filter((value): value is string => Boolean(value?.trim())))];
+}
+
+/**
+ * The customer's balance just before this invoice and just after it, for the ASI-style print
+ * ("Previous balance / Current balance"). A draft is shown as if it were posted now.
+ */
+export async function invoiceBalanceContext(invoiceId: string) {
+  const invoice = await prisma.salesInvoice.findUnique({
+    where: { id: invoiceId },
+    include: { ledgerEntries: true },
+  });
+  if (!invoice) return null;
+  const entry = invoice.ledgerEntries[0];
+  const before = await prisma.customerLedgerEntry.aggregate({
+    where: entry
+      ? {
+          customerId: invoice.customerId,
+          id: { not: entry.id },
+          OR: [
+            { entryDate: { lt: entry.entryDate } },
+            { entryDate: entry.entryDate, createdAt: { lt: entry.createdAt } },
+          ],
+        }
+      : { customerId: invoice.customerId },
+    _sum: { signedAmount: true },
+  });
+  const previous = new Decimal(before._sum.signedAmount?.toString() ?? "0");
+  const amount = new Decimal(entry ? entry.signedAmount.toString() : invoice.grandTotal.toString());
+  return { previousBalance: previous.toFixed(2), currentBalance: previous.add(amount).toFixed(2) };
 }

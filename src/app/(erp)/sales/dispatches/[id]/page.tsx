@@ -80,7 +80,13 @@ export default async function SalesDispatchDetailPage({
         <Info
           label="Transport / gate pass"
           value={
-            [dispatch.transporter, dispatch.gatePassReference].filter(Boolean).join(" / ") || "-"
+            [
+              dispatch.transporter,
+              dispatch.gatePassReference,
+              dispatch.biltyNumber ? `Bilty ${dispatch.biltyNumber}` : null,
+            ]
+              .filter(Boolean)
+              .join(" / ") || "-"
           }
         />
         <Info

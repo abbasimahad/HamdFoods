@@ -52,6 +52,7 @@ const MAPPING_ACCOUNT_TYPES: Record<AccountingMappingKey, AccountingAccountType>
   SALES_RETURN_INVENTORY_CLEARING: "ASSET",
   INVENTORY_LOSS_EXPENSE: "EXPENSE",
   PURCHASE_PRICE_VARIANCE: "EXPENSE",
+  FREIGHT_OUT: "EXPENSE",
 };
 // Account-type alone is too coarse (a Cash account is an ASSET, so it would be accepted as
 // Accounts Receivable). When an account carries a subtype, it must be one that fits the key.
@@ -82,6 +83,7 @@ const MAPPING_ACCOUNT_SUBTYPES: Partial<Record<AccountingMappingKey, readonly st
   DEFAULT_CASH: ["CASH"],
   DEFAULT_BANK: ["BANK", "CASH"],
   SALES_RETURN_INVENTORY_CLEARING: ["CLEARING", "INVENTORY"],
+  FREIGHT_OUT: ["OPERATING", "FREIGHT"],
 };
 const date = z
   .string()

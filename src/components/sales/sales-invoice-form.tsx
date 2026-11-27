@@ -161,6 +161,23 @@ export function SalesInvoiceForm({
             </p>
           )}
           <label className="block text-sm font-medium">
+            Less freight (Rs)
+            <input
+              className="ml-2 min-h-11 w-40 rounded-lg border border-[var(--border)] px-3"
+              defaultValue={
+                initial?.freightAmount && Number(initial.freightAmount) > 0
+                  ? String(Number(initial.freightAmount))
+                  : ""
+              }
+              inputMode="decimal"
+              name="freightAmount"
+              placeholder="0.00"
+            />
+            <span className="ml-2 text-xs text-[var(--muted)]">
+              Paid by the customer to the transporter and deducted from this bill.
+            </span>
+          </label>
+          <label className="block text-sm font-medium">
             Notes
             <textarea
               className="mt-1 block min-h-24 w-full rounded-lg border border-[var(--border)] p-3"

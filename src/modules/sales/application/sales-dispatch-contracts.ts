@@ -17,6 +17,7 @@ export type SalesDispatchInput = {
   driverPhone?: string | undefined;
   transporter?: string | undefined;
   gatePassReference?: string | undefined;
+  biltyNumber?: string | undefined;
   notes?: string | undefined;
   lines: readonly SalesDispatchLineInput[];
   actorUserId: string;
@@ -86,6 +87,7 @@ export type SalesDispatchRecord = {
   driverPhone: string | null;
   transporter: string | null;
   gatePassReference: string | null;
+  biltyNumber: string | null;
   notes: string | null;
   status: SalesDispatchStatus;
   createdByName: string;

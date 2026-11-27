@@ -97,7 +97,11 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         </table>
         <p className="p-4">
           Subtotal {formatMoney(x.subtotal, "")} · Discount {formatMoney(x.discountTotal, "")} · Tax{" "}
-          {formatMoney(x.taxTotal, "")} · Grand total {formatMoney(x.grandTotal, "")}
+          {formatMoney(x.taxTotal, "")}
+          {Number(x.freightAmount) > 0
+            ? ` · Less freight ${formatMoney(x.freightAmount, "")}`
+            : ""}{" "}
+          · Receivable {formatMoney(x.grandTotal, "")}
         </p>
       </Card>
       {(canManage || canPost) && x.status === "DRAFT" && (

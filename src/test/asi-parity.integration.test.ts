@@ -12,7 +12,10 @@ import {
 import { prisma } from "@/server/db/prisma";
 import { PrismaInventoryRepository } from "@/server/inventory/prisma-inventory-repository";
 import { PrismaSalesDispatchRepository } from "@/server/sales/prisma-sales-dispatch-repository";
-import { PrismaSalesInvoiceRepository } from "@/server/sales/prisma-sales-invoice-repository";
+import {
+  invoiceBalanceContext,
+  PrismaSalesInvoiceRepository,
+} from "@/server/sales/prisma-sales-invoice-repository";
 import { PrismaSalesOrderRepository } from "@/server/sales/prisma-sales-order-repository";
 import { executePhase27GoldenWorkflow, type Phase27WorkflowState } from "./phase27-golden-workflow";
 
@@ -294,5 +297,112 @@ describe("ASI parity T2: trade scheme on sales lines", () => {
     expect(invoiceLine.schemePerCarton.toString()).toBe("369.23");
     expect(invoiceLine.schemeAmount.toString()).toBe(line.schemeAmount);
     expect(invoiceLine.netAmount.toString()).toBe(line.netAmount);
+  });
+});
+
+describe("ASI parity T3: freight deduction and invoice print data", () => {
+  it("posts freight to Freight Out and leaves the receivable net of freight", async () => {
+    const orders = new PrismaSalesOrderRepository();
+    const dispatches = new PrismaSalesDispatchRepository();
+    const invoices = new PrismaSalesInvoiceRepository();
+    const customer = await prisma.customer.findUniqueOrThrow({ where: { id: state.customerId } });
+    await postSingleInventory(
+      principal(),
+      {
+        itemId: state.finishedItemId,
+        status: "AVAILABLE",
+        reason: "ASI T3 freight regression stock.",
+        warehouseId: state.sourceWarehouseId,
+        movementType: "ADJUSTMENT_IN",
+        cartons: "0",
+        loosePieces: "1",
+        unitCost: "100",
+        lotRef: `prod:${state.productionLotId}`,
+      },
+      new PrismaInventoryRepository(),
+    ).then((result) => expect(result).toMatchObject({ ok: true }));
+    const salesOrderId = await orders.createSalesOrder({
+      customerId: customer.id,
+      areaId: customer.areaId,
+      warehouseId: state.sourceWarehouseId,
+      orderDate: "2026-10-08",
+      actorUserId: state.actorUserId,
+      lines: [
+        {
+          itemId: state.finishedItemId,
+          cartons: "0",
+          loosePieces: "1",
+          cartonRate: "2400",
+          discount1Percent: "0",
+          discount2Percent: "0",
+          taxPercent: "0",
+        },
+      ],
+    });
+    await orders.approveSalesOrder(salesOrderId, state.actorUserId);
+    const approved = await orders.getSalesOrder(salesOrderId);
+    const dispatchId = await dispatches.createSalesDispatch({
+      salesOrderId,
+      dispatchDate: "2026-10-08",
+      vehicleNumber: "ASI-T3",
+      driverName: "ASI T3",
+      transporter: "Daewoo Cargo",
+      biltyNumber: "B-7781",
+      actorUserId: state.actorUserId,
+      lines: [
+        {
+          salesOrderLineId: approved!.lines[0]!.id,
+          cartons: "0",
+          loosePieces: "1",
+          allocations: [{ productionLotId: state.productionLotId, quantity: "1" }],
+        },
+      ],
+    });
+    await dispatches.postSalesDispatch(dispatchId, state.actorUserId);
+    const dispatch = await dispatches.getSalesDispatch(dispatchId);
+    const net = new Decimal(approved!.lines[0]!.netAmount);
+    await expect(
+      invoices.createSalesInvoice({
+        salesOrderId,
+        invoiceDate: "2026-10-09",
+        freightAmount: net.add(1).toFixed(2),
+        actorUserId: state.actorUserId,
+        lines: [{ salesDispatchLineId: dispatch!.lines[0]!.id, cartons: "0", loosePieces: "1" }],
+      }),
+    ).rejects.toThrow(/Freight cannot be more/);
+    const invoiceId = await invoices.createSalesInvoice({
+      salesOrderId,
+      invoiceDate: "2026-10-09",
+      freightAmount: "25.50",
+      actorUserId: state.actorUserId,
+      lines: [{ salesDispatchLineId: dispatch!.lines[0]!.id, cartons: "0", loosePieces: "1" }],
+    });
+    const before = await controlDifferences();
+    const balanceBefore = await customerBalance(customer.id);
+    await invoices.postSalesInvoice(invoiceId, state.actorUserId);
+    const invoice = await invoices.getSalesInvoice(invoiceId);
+    expect(invoice!.freightAmount).toBe("25.5");
+    expect(new Decimal(invoice!.grandTotal).toFixed(2)).toBe(net.sub("25.50").toFixed(2));
+    expect(invoice!.biltyNumbers).toEqual(["B-7781"]);
+    expect(invoice!.transporters).toEqual(["Daewoo Cargo"]);
+    expect(new Decimal(invoice!.totalWeight).gt(0)).toBe(true);
+    expect((await customerBalance(customer.id)).sub(balanceBefore).toFixed(2)).toBe(
+      net.sub("25.50").toFixed(2),
+    );
+    const freightAccount = await prisma.accountingAccountMapping.findFirstOrThrow({
+      where: { mappingKey: "FREIGHT_OUT" },
+    });
+    const journal = await prisma.accountingJournal.findFirstOrThrow({
+      where: { sourceType: "SALES_INVOICE_REVENUE", sourceId: invoiceId },
+      include: { lines: true },
+    });
+    expect(
+      journal.lines.find((line) => line.accountId === freightAccount.accountId)?.debit.toString(),
+    ).toBe("25.5");
+    expect(await controlDifferences()).toEqual(before);
+    const balances = await invoiceBalanceContext(invoiceId);
+    expect(new Decimal(balances!.currentBalance).sub(balances!.previousBalance).toFixed(2)).toBe(
+      net.sub("25.50").toFixed(2),
+    );
   });
 });

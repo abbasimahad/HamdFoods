@@ -20,6 +20,13 @@ const schema = z.object({
   id: optional(60),
   salesOrderId: z.string().uuid(),
   invoiceDate: z.string().trim(),
+  freightAmount: z.preprocess(
+    (value) => String(value ?? "").trim() || undefined,
+    z
+      .string()
+      .regex(/^\d{1,15}(\.\d{1,2})?$/, "Freight must be an amount with up to 2 decimals.")
+      .optional(),
+  ),
   notes: optional(1000),
   lines: z.array(line).min(1).max(200),
 });

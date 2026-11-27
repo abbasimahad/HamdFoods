@@ -147,6 +147,7 @@ export function SalesDispatchForm({
         <Field label="Driver" name="driverName" defaultValue={initial?.driverName ?? ""} />
         <Field label="Driver phone" name="driverPhone" defaultValue={initial?.driverPhone ?? ""} />
         <Field label="Transporter" name="transporter" defaultValue={initial?.transporter ?? ""} />
+        <Field label="Bilty no." name="biltyNumber" defaultValue={initial?.biltyNumber ?? ""} />
         <Field
           label="Gate pass reference"
           name="gatePassReference"

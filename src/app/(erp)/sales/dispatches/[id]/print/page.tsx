@@ -50,6 +50,7 @@ export default async function PrintSalesDispatchPage({
           <p>Vehicle: {dispatch.vehicleNumber ?? "-"}</p>
           <p>Driver: {dispatch.driverName ?? "-"}</p>
           <p>Gate pass: {dispatch.gatePassReference ?? "-"}</p>
+          <p>Bilty no.: {dispatch.biltyNumber ?? "-"}</p>
         </div>
       </section>
       <table className="w-full border-collapse text-sm">

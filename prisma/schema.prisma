@@ -537,6 +537,7 @@ enum AccountingMappingKey {
   SALES_RETURN_INVENTORY_CLEARING
   INVENTORY_LOSS_EXPENSE
   PURCHASE_PRICE_VARIANCE
+  FREIGHT_OUT
 }
 
 enum AccountingSourceType {
@@ -1355,6 +1356,8 @@ model SalesDispatch {
   driverPhone        String?
   transporter        String?
   gatePassReference  String?
+  /// ASI parity (T3): the transporter's consignment receipt ("bilty") number.
+  biltyNumber        String?
   notes              String?
   status             SalesDispatchStatus @default(DRAFT)
   createdByUserId    String
@@ -1451,6 +1454,9 @@ model SalesInvoice {
   discountTotal      Decimal                     @db.Decimal(24, 6)
   taxTotal           Decimal                     @db.Decimal(24, 6)
   grandTotal         Decimal                     @db.Decimal(24, 6)
+  /// ASI parity (T3): "Less freight" the customer pays the transporter and deducts. grandTotal is
+  /// already net of it; it posts to the Freight Out expense mapping.
+  freightAmount      Decimal                     @default(0) @db.Decimal(24, 6)
   createdByUserId    String
   postedByUserId     String?
   postedAt           DateTime?

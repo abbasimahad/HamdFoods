@@ -24,6 +24,7 @@ describe("automatic accounting integrity", () => {
       customerId: "customer-1",
       subtotal: "100000",
       discountTotal: "5000",
+      freightAmount: "0",
       taxTotal: "17100",
       grandTotal: "112100",
       lines: [],

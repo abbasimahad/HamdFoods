@@ -31,6 +31,7 @@ const inputSchema = z.object({
   driverPhone: optional(80),
   transporter: optional(160),
   gatePassReference: optional(120),
+  biltyNumber: optional(80),
   notes: optional(1000),
   lines: z.array(line).min(1).max(100),
 });

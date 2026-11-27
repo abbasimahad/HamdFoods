@@ -505,6 +505,16 @@ export async function postSalesInvoiceAccounting(
             },
           ]
         : []),
+      // ASI "Less freight": the customer paid the transporter and deducted it from the bill.
+      ...(new Decimal(invoice.freightAmount.toString()).gt(0)
+        ? [
+            {
+              mapping: "FREIGHT_OUT" as const,
+              debit: invoice.freightAmount.toString(),
+              customerId: invoice.customerId,
+            },
+          ]
+        : []),
       {
         mapping: "SALES_REVENUE",
         credit: invoice.subtotal.toString(),
