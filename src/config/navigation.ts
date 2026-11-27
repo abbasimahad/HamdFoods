@@ -64,6 +64,7 @@ export const routes = {
       cashBankAccounts: "/accounting/cash-bank-accounts",
       transfers: "/accounting/transfers",
       partyVouchers: "/accounting/party-vouchers",
+      expenseGroups: "/accounting/expense-groups",
       receivables: "/accounting/receivables",
       payables: "/accounting/payables",
       expenses: "/accounting/expenses",
@@ -238,6 +239,7 @@ export const appNavigation: readonly NavigationItem[] = [
       active("Payables", routes.future.accounting.payables, "accounting.view"),
       active("Expenses", routes.future.accounting.expenses, "accounting.view"),
       active("Party Vouchers", routes.future.accounting.partyVouchers, "accounting.view"),
+      active("Expense Groups", routes.future.accounting.expenseGroups, "accounting.view"),
     ],
   },
   {

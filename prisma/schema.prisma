@@ -2947,6 +2947,9 @@ model AccountingAccount {
   postingAllowed      Boolean                    @default(true)
   active              Boolean                    @default(true)
   description         String?
+  /// ASI parity (T5): the expense group (budget head) of an EXPENSE account.
+  expenseGroupId      String?
+  expenseGroup        ExpenseGroup?              @relation(fields: [expenseGroupId], references: [id], onDelete: Restrict)
   createdAt           DateTime                   @default(now())
   updatedAt           DateTime                   @updatedAt
   parent              AccountingAccount?         @relation("AccountingAccountHierarchy", fields: [parentAccountId], references: [id], onDelete: Restrict)
@@ -2958,6 +2961,7 @@ model AccountingAccount {
 
   @@index([accountType, active, code])
   @@index([parentAccountId])
+  @@index([expenseGroupId])
   @@map("accounting_account")
 }
 
@@ -3405,4 +3409,20 @@ model PartyVoucherSequence {
   nextValue Int
 
   @@map("party_voucher_sequence")
+}
+
+/// ASI parity (T5): an expense head with its budget as a percentage of net sales, used by the
+/// Expenses and Sales vs Expense Analysis reports.
+model ExpenseGroup {
+  id            String              @id @default(uuid())
+  code          String              @unique
+  name          String
+  budgetPercent Decimal?            @db.Decimal(7, 4)
+  active        Boolean             @default(true)
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  accounts      AccountingAccount[]
+
+  @@index([active, name])
+  @@map("expense_group")
 }

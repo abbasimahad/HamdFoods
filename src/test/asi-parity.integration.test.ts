@@ -5,6 +5,10 @@ import type { ApplicationPrincipal } from "@/modules/access/domain/principal";
 import { postSingleInventory } from "@/modules/inventory/application/posting";
 import { reconciliation } from "@/server/accounting/prisma-accounting-repository";
 import {
+  assignExpenseGroup,
+  saveExpenseGroup,
+} from "@/server/accounting/prisma-expense-group-repository";
+import {
   openPayableDocumentWhere,
   reversePartyVoucher,
   savePartyVoucher,
@@ -454,5 +458,41 @@ describe("ASI parity T4: receipt-book numbers", () => {
     const report = await gatePassVsInvoices(parsed.year, parsed.sequence, parsed.sequence);
     expect(report.rows[0]!.status).toBe("INVOICED");
     expect(report.rows[0]!.invoices.map((invoice) => invoice.id)).toContain(state.invoiceId);
+  });
+});
+
+describe("ASI parity T5: expense groups", () => {
+  it("creates budget heads, refuses duplicates and groups only expense accounts", async () => {
+    const code = `T5-${Math.random().toString(36).slice(2, 7)}`.toUpperCase();
+    const id = await saveExpenseGroup(state.actorUserId, {
+      code,
+      name: `Admin expense ${code}`,
+      budgetPercent: "3",
+    });
+    await expect(
+      saveExpenseGroup(state.actorUserId, { code, name: "Another", budgetPercent: "1" }),
+    ).rejects.toThrow(/already used/);
+    await expect(
+      saveExpenseGroup(state.actorUserId, {
+        code: `${code}X`,
+        name: "Too much",
+        budgetPercent: "101",
+      }),
+    ).rejects.toThrow(/0 to 100/);
+    const expense = await prisma.accountingAccount.findFirstOrThrow({
+      where: { accountType: "EXPENSE", active: true },
+    });
+    await assignExpenseGroup(state.actorUserId, expense.id, id);
+    expect(
+      (await prisma.accountingAccount.findUniqueOrThrow({ where: { id: expense.id } }))
+        .expenseGroupId,
+    ).toBe(id);
+    const asset = await prisma.accountingAccount.findFirstOrThrow({
+      where: { accountType: "ASSET" },
+    });
+    await expect(assignExpenseGroup(state.actorUserId, asset.id, id)).rejects.toThrow(
+      /Only expense accounts/,
+    );
+    await assignExpenseGroup(state.actorUserId, expense.id, null);
   });
 });
