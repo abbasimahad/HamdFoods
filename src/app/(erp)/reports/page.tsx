@@ -43,6 +43,16 @@ const groups: readonly {
     ],
   },
   {
+    title: "Purchase reports",
+    permission: "purchasing.view",
+    links: [
+      ["Purchases: invoice-wise by date", "/reports/purchases?view=invoices"],
+      ["Purchases: product-wise (raw / packing)", "/reports/purchases?view=products"],
+      ["Purchase detail", "/reports/purchases?view=detail"],
+      ["Single product purchases", "/reports/purchases?view=product"],
+    ],
+  },
+  {
     title: "Purchasing & cash",
     permission: "accounting.view",
     links: [

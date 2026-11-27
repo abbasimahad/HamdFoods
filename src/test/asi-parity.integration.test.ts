@@ -20,6 +20,7 @@ import {
   parseDispatchNumber,
   receiptsVsVouchers,
 } from "@/server/reports/audit-reports";
+import { purchaseFacts } from "@/server/reports/purchase-reports";
 import {
   addFact,
   emptyTotals,
@@ -586,5 +587,37 @@ describe("ASI parity T8: sales reports", () => {
     const lines = await salesReturnLines({ from, to, customerId: state.customerId });
     expect(lines.length).toBeGreaterThan(0);
     expect(lines[0]!.outcome).toMatch(/\S/);
+  });
+});
+
+describe("ASI parity T9: purchase reports", () => {
+  it("values received quantities at the purchase-order price", async () => {
+    const facts = await purchaseFacts({
+      from: new Date("2026-01-01T00:00:00.000Z"),
+      to: new Date("2099-12-31T00:00:00.000Z"),
+      supplierId: state.supplierId,
+    });
+    const golden = facts.filter((fact) => fact.receiptId === state.goodsReceiptId);
+    expect(golden.length).toBeGreaterThan(0);
+    for (const fact of facts) {
+      expect(fact.net.toFixed(2)).toBe(fact.gross.sub(fact.discount).toFixed(2));
+      expect(fact.quantity.gt(0)).toBe(true);
+      expect(fact.supplierName).toMatch(/\S/);
+    }
+    // A fully received PO line is valued at exactly its PO gross.
+    const receipt = await prisma.goodsReceipt.findUniqueOrThrow({
+      where: { id: state.goodsReceiptId },
+      include: { lines: { include: { purchaseOrderLine: true } } },
+    });
+    for (const line of receipt.lines.filter((row) =>
+      new Decimal(row.normalizedQuantity.toString()).eq(
+        row.purchaseOrderLine.normalizedQuantity.toString(),
+      ),
+    )) {
+      const fact = golden.find((row) => row.itemId === line.itemId)!;
+      expect(fact.gross.toFixed(2)).toBe(
+        new Decimal(line.purchaseOrderLine.grossAmount.toString()).toFixed(2),
+      );
+    }
   });
 });
