@@ -37,6 +37,8 @@ import {
   salesReturnLines,
 } from "@/server/reports/sales-reports";
 import { STOCK_COLUMNS, stockLedger, stocksReport } from "@/server/reports/stock-reports";
+import { PrismaPurchasingRepository } from "@/server/purchasing/prisma-purchasing-repository";
+import { PrismaSalesRepository } from "@/server/sales/prisma-sales-repository";
 import { PrismaCustomerPaymentRepository } from "@/server/sales/prisma-customer-payment-repository";
 import { PrismaInventoryRepository } from "@/server/inventory/prisma-inventory-repository";
 import { PrismaSalesDispatchRepository } from "@/server/sales/prisma-sales-dispatch-repository";
@@ -727,5 +729,86 @@ describe("ASI parity T11: finance and production reports", () => {
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows)
       expect(row.netValue.sub(row.cogs).toFixed(2)).toBe(row.grossProfit.toFixed(2));
+  });
+});
+
+describe("ASI parity T12: master-data details", () => {
+  it("refuses a second customer or supplier with the same name in the same city", async () => {
+    const sales = new PrismaSalesRepository();
+    const template = await prisma.customer.findUniqueOrThrow({ where: { id: state.customerId } });
+    const name = `Hamd Can's ${Math.random().toString(36).slice(2, 6)}`;
+    const base = {
+      name,
+      contactPerson: null,
+      phone: "0300-1111111",
+      secondaryPhone: null,
+      email: null,
+      address: "Main bazaar",
+      city: "Islamabad",
+      customerGroupId: null,
+      areaId: template.areaId,
+      routeId: null,
+      salespersonId: null,
+      taxRegistrationNo: null,
+      creditLimit: null,
+      paymentTermsDays: null,
+      defaultDiscountPercent: "12",
+      notes: null,
+    };
+    await sales.saveCustomer({ ...base, code: `T12A-${name.slice(-4)}` } as never);
+    await expect(
+      sales.saveCustomer({
+        ...base,
+        code: `T12B-${name.slice(-4)}`,
+        name: name.toUpperCase(),
+      } as never),
+    ).rejects.toThrow(/already has this name/);
+    await sales.saveCustomer({ ...base, code: `T12C-${name.slice(-4)}`, city: "Lahore" } as never);
+
+    const purchasing = new PrismaPurchasingRepository();
+    const supplier = {
+      name,
+      contactPerson: "Owner",
+      phone: "0300-2222222",
+      secondaryPhone: null,
+      email: null,
+      address: "Industrial area",
+      city: "Rawalpindi",
+      taxRegistrationNo: null,
+      paymentTermsDays: null,
+      notes: null,
+    };
+    await purchasing.saveSupplier({ ...supplier, code: `T12S-${name.slice(-4)}` } as never);
+    await expect(
+      purchasing.saveSupplier({ ...supplier, code: `T12T-${name.slice(-4)}` } as never),
+    ).rejects.toThrow(/already has this name/);
+  });
+
+  it("stores an area's local/upcountry scope and a salesperson's address", async () => {
+    const sales = new PrismaSalesRepository();
+    const suffix = Math.random().toString(36).slice(2, 7).toUpperCase();
+    const areaId = await sales.saveArea({
+      code: `UP-${suffix}`,
+      name: `Upcountry ${suffix}`,
+      description: null,
+      scope: "UPCOUNTRY",
+    });
+    expect((await prisma.salesArea.findUniqueOrThrow({ where: { id: areaId } })).scope).toBe(
+      "UPCOUNTRY",
+    );
+    const salespersonId = await sales.saveSalesperson({
+      code: `SM-${suffix}`,
+      name: "Field salesman",
+      phone: null,
+      email: null,
+      address: "House 1, Street 2, Rawalpindi",
+      linkedUserId: null,
+      notes: null,
+      areaIds: [],
+      routeIds: [],
+    });
+    expect(
+      (await prisma.salesperson.findUniqueOrThrow({ where: { id: salespersonId } })).address,
+    ).toBe("House 1, Street 2, Rawalpindi");
   });
 });

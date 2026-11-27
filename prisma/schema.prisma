@@ -1130,6 +1130,8 @@ model SalesArea {
   code        String            @unique
   name        String
   description String?
+  /// ASI parity (T12): local or upcountry territory.
+  scope       SalesAreaScope?
   active      Boolean           @default(true)
   createdAt   DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
@@ -1166,6 +1168,7 @@ model Salesperson {
   name             String
   phone            String?
   email            String?
+  address          String?
   linkedUserId     String?
   notes            String?
   active           Boolean            @default(true)
@@ -3425,4 +3428,10 @@ model ExpenseGroup {
 
   @@index([active, name])
   @@map("expense_group")
+}
+
+/// ASI parity (T12): an area is either local or upcountry.
+enum SalesAreaScope {
+  LOCAL
+  UPCOUNTRY
 }

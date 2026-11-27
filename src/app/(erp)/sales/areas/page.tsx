@@ -61,6 +61,7 @@ export default async function AreasPage({
             <tr>
               <th className="p-4">Code</th>
               <th className="p-4">Area</th>
+              <th className="p-4">Local / upcountry</th>
               <th className="p-4">Routes</th>
               <th className="p-4">Status</th>
               <th className="p-4">Actions</th>
@@ -75,6 +76,13 @@ export default async function AreasPage({
                   {area.description && (
                     <span className="block text-xs text-[var(--muted)]">{area.description}</span>
                   )}
+                </td>
+                <td className="p-4">
+                  {area.scope === "LOCAL"
+                    ? "Local"
+                    : area.scope === "UPCOUNTRY"
+                      ? "Upcountry"
+                      : "-"}
                 </td>
                 <td className="p-4">{area.routeCount}</td>
                 <td className="p-4">{area.active ? "Active" : "Inactive"}</td>

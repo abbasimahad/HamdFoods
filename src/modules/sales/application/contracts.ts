@@ -10,11 +10,15 @@ export type SalesMasterRecord = {
   updatedAt: Date;
 };
 
-export type SalesAreaRecord = SalesMasterRecord & { routeCount: number };
+export type SalesAreaRecord = SalesMasterRecord & {
+  routeCount: number;
+  scope: "LOCAL" | "UPCOUNTRY" | null;
+};
 export type SalesRouteRecord = SalesMasterRecord & { areaId: string; areaName: string };
 export type SalespersonRecord = Omit<SalesMasterRecord, "description"> & {
   phone: string | null;
   email: string | null;
+  address: string | null;
   linkedUserId: string | null;
   linkedUserName: string | null;
   notes: string | null;
@@ -108,12 +112,14 @@ export type SalesMasterInput = {
   description: string | null;
 };
 export type SalesRouteInput = SalesMasterInput & { areaId: string };
+export type SalesAreaInput = SalesMasterInput & { scope?: "LOCAL" | "UPCOUNTRY" | null };
 export type SalespersonInput = {
   id?: string;
   code: string;
   name: string;
   phone: string | null;
   email: string | null;
+  address?: string | null;
   linkedUserId: string | null;
   notes: string | null;
   areaIds: readonly string[];

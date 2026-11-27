@@ -7,6 +7,7 @@ import type {
   CustomerRecord,
   PageResult,
   SalesAreaRecord,
+  SalesAreaInput,
   SalesMasterInput,
   SalesMasterRecord,
   SalesReferenceData,
@@ -51,7 +52,7 @@ export class PrismaSalesRepository implements SalesRepository {
       }),
     ]);
     return pageResult(
-      rows.map((r) => ({ ...master(r), routeCount: r._count.routes })),
+      rows.map((r) => ({ ...master(r), routeCount: r._count.routes, scope: r.scope })),
       page,
       total,
     );
@@ -138,7 +139,7 @@ export class PrismaSalesRepository implements SalesRepository {
       where: { id },
       include: { _count: { select: { routes: true } } },
     });
-    return row ? { ...master(row), routeCount: row._count.routes } : null;
+    return row ? { ...master(row), routeCount: row._count.routes, scope: row.scope } : null;
   }
   async getRoute(id: string) {
     const row = await prisma.salesRoute.findUnique({ where: { id }, include: { area: true } });
@@ -181,8 +182,10 @@ export class PrismaSalesRepository implements SalesRepository {
   async saveCustomerGroup(input: SalesMasterInput) {
     return saveMaster(prisma.customerGroup as unknown as MasterDelegate, input);
   }
-  async saveArea(input: SalesMasterInput) {
-    return saveMaster(prisma.salesArea as unknown as MasterDelegate, input);
+  async saveArea(input: SalesAreaInput) {
+    const id = await saveMaster(prisma.salesArea as unknown as MasterDelegate, input);
+    await prisma.salesArea.update({ where: { id }, data: { scope: input.scope ?? null } });
+    return id;
   }
   async saveRoute(input: SalesRouteInput) {
     return transaction(async (tx) => {
@@ -237,6 +240,7 @@ export class PrismaSalesRepository implements SalesRepository {
         name: input.name,
         phone: input.phone,
         email: input.email,
+        address: input.address ?? null,
         linkedUserId: input.linkedUserId,
         notes: input.notes,
       };
@@ -293,6 +297,22 @@ export class PrismaSalesRepository implements SalesRepository {
           tx.salesperson as unknown as ActiveDelegate,
           input.salespersonId,
           current?.salespersonId ?? undefined,
+        );
+      // ASI parity (T12): the old software let the same account be opened twice. The same name
+      // in the same city is the same customer; the same name elsewhere is allowed.
+      const namesake = await tx.customer.findFirst({
+        where: {
+          name: { equals: input.name.trim(), mode: "insensitive" },
+          ...(input.city?.trim()
+            ? { city: { equals: input.city.trim(), mode: "insensitive" } }
+            : { OR: [{ city: null }, { city: "" }] }),
+          ...(input.id ? { id: { not: input.id } } : {}),
+        },
+        select: { code: true },
+      });
+      if (namesake)
+        throw new SalesRepositoryError(
+          `Customer ${namesake.code} already has this name${input.city?.trim() ? ` in ${input.city.trim()}` : ""}. Use that customer, or add the city or branch to the name.`,
         );
       if (input.routeId) {
         const route = await tx.salesRoute.findUnique({ where: { id: input.routeId } });
@@ -394,6 +414,7 @@ function mapSalesperson(row: SalespersonRow): SalespersonRecord {
     name: row.name,
     phone: row.phone,
     email: row.email,
+    address: row.address,
     linkedUserId: row.linkedUserId,
     linkedUserName: row.linkedUser?.name ?? null,
     notes: row.notes,

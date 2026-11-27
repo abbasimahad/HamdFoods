@@ -72,6 +72,14 @@ export default async function ProductionBatchDetailPage({
         >
           Print batch sheet
         </Link>
+        {canManage && (
+          <Link
+            className="rounded-lg border px-4 py-2 text-sm font-semibold"
+            href={`/production/batches/new?copyFrom=${batch.id}`}
+          >
+            Copy batch
+          </Link>
+        )}
         {["RELEASED", "IN_PROGRESS"].includes(batch.status) && (
           <Link
             className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white"

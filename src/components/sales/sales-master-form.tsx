@@ -10,7 +10,8 @@ export function SalesMasterForm({
   kind,
 }: {
   action: SalesAction;
-  initial?: (SalesMasterRecord & { areaId?: string }) | undefined;
+  initial?:
+    (SalesMasterRecord & { areaId?: string; scope?: "LOCAL" | "UPCOUNTRY" | null }) | undefined;
   areas?: readonly SalesMasterRecord[];
   kind: "group" | "area" | "route";
 }) {
@@ -36,6 +37,20 @@ export function SalesMasterForm({
       {initial && <input name="id" type="hidden" value={initial.id} />}
       <Field name="code" label={`${label} code`} defaultValue={initial?.code} required />
       <Field name="name" label={`${label} name`} defaultValue={initial?.name} required />
+      {kind === "area" && (
+        <label className="text-sm font-medium">
+          Local / upcountry
+          <select
+            className="mt-1 min-h-11 w-full rounded-lg border border-[var(--border)] px-3"
+            defaultValue={initial?.scope ?? ""}
+            name="scope"
+          >
+            <option value="">Not set</option>
+            <option value="LOCAL">Local</option>
+            <option value="UPCOUNTRY">Upcountry</option>
+          </select>
+        </label>
+      )}
       {kind === "route" && (
         <label className="text-sm font-medium">
           Area

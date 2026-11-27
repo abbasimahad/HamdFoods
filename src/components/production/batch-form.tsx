@@ -20,30 +20,38 @@ export function ProductionBatchForm({
   units,
   warehouses,
   initial,
+  template,
 }: {
   action: (state: ProductionActionState, data: FormData) => Promise<ProductionActionState>;
   recipes: readonly BatchRecipeOption[];
   units: readonly RecipeUnit[];
   warehouses: readonly BatchWarehouseOption[];
   initial?: ProductionBatchRecord;
+  /** ASI "Copy Batch": an earlier batch whose recipe, size, plan and warehouses pre-fill a new one. */
+  template?: ProductionBatchRecord | undefined;
 }) {
   const [state, formAction, pending] = useActionState(action, { ok: false, message: "" });
-  const [recipeId, setRecipeId] = useState(initial?.recipeId ?? recipes[0]?.id ?? "");
+  const source =
+    initial ??
+    (template && recipes.some((candidate) => candidate.id === template.recipeId)
+      ? template
+      : undefined);
+  const [recipeId, setRecipeId] = useState(source?.recipeId ?? recipes[0]?.id ?? "");
   const [batchUnitId, setBatchUnitId] = useState(
-    initial?.plannedBatchUnitId ?? recipes[0]?.standardBatchUnitId ?? "",
+    source?.plannedBatchUnitId ?? recipes[0]?.standardBatchUnitId ?? "",
   );
   const recipe = recipes.find((candidate) => candidate.id === recipeId);
   const [batchQuantity, setBatchQuantity] = useState(
-    initial?.plannedBatchEnteredQuantity ?? recipes[0]?.standardBatchQuantity ?? "",
+    source?.plannedBatchEnteredQuantity ?? recipes[0]?.standardBatchQuantity ?? "",
   );
   // BUG-37: planned output follows the recipe's expected pieces, scaled to the batch size, until
   // the user types their own figures (a saved batch keeps its own plan).
   const [plan, setPlan] = useState<{ cartons: string; loosePieces: string } | null>(
-    initial ? { cartons: initial.plannedCartons, loosePieces: initial.plannedLoosePieces } : null,
+    source ? { cartons: source.plannedCartons, loosePieces: source.plannedLoosePieces } : null,
   );
   const shown = plan ?? suggestedOutput(recipe, batchQuantity, batchUnitId, units);
   const compatibleUnits = units.filter(
-    (unit) => unit.dimension === (recipe?.standardBatchDimension ?? initial?.plannedBatchDimension),
+    (unit) => unit.dimension === (recipe?.standardBatchDimension ?? source?.plannedBatchDimension),
   );
   return (
     <form action={formAction} className="space-y-6">
@@ -84,7 +92,7 @@ export function ProductionBatchForm({
             label="Raw-material warehouse"
             name="rawMaterialWarehouseId"
             defaultValue={
-              initial?.rawMaterialWarehouseId ??
+              source?.rawMaterialWarehouseId ??
               suggestWarehouse(warehouses, "RAW_MATERIAL", WAREHOUSE_PURPOSE.RAW_MATERIAL)
             }
             options={warehouseOptions(warehouses)}
@@ -93,7 +101,7 @@ export function ProductionBatchForm({
             label="Packaging warehouse"
             name="packagingWarehouseId"
             defaultValue={
-              initial?.packagingWarehouseId ??
+              source?.packagingWarehouseId ??
               suggestWarehouse(
                 warehouses,
                 "PACKAGING_MATERIAL",
@@ -106,7 +114,7 @@ export function ProductionBatchForm({
             label="Finished-goods destination"
             name="finishedGoodsDestinationWarehouseId"
             defaultValue={
-              initial?.finishedGoodsDestinationWarehouseId ??
+              source?.finishedGoodsDestinationWarehouseId ??
               suggestWarehouse(warehouses, "FINISHED_GOOD", WAREHOUSE_PURPOSE.FINISHED_GOOD)
             }
             options={warehouseOptions(warehouses)}
@@ -170,7 +178,7 @@ export function ProductionBatchForm({
         Notes
         <textarea
           className="mt-1 min-h-24 w-full rounded-lg border px-3 py-2"
-          defaultValue={initial?.notes ?? ""}
+          defaultValue={source?.notes ?? ""}
           name="notes"
         />
       </label>

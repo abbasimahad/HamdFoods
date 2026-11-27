@@ -4,6 +4,7 @@ import type { ApplicationPrincipal } from "@/modules/access/domain/principal";
 
 import type {
   CustomerInput,
+  SalesAreaInput,
   SalesMasterInput,
   SalesMutationResult,
   SalespersonInput,
@@ -23,12 +24,19 @@ const code = z.string().trim().min(2).max(30).transform(normalizeCode).pipe(z.st
 const base = z.object({ id: optionalId, code, name: z.string().trim().min(2).max(160) });
 const masterSchema = base.extend({ description: optionalText(1000) });
 const routeSchema = masterSchema.extend({ areaId: z.string().uuid() });
+const areaSchema = masterSchema.extend({
+  scope: z.preprocess(
+    (v) => String(v ?? "").trim() || null,
+    z.enum(["LOCAL", "UPCOUNTRY"]).nullable(),
+  ),
+});
 const salespersonSchema = base.extend({
   phone: optionalText(40),
   email: z.preprocess(
     (v) => String(v ?? "").trim() || null,
     z.string().email().max(160).nullable(),
   ),
+  address: optionalText(500),
   linkedUserId: optionalId,
   notes: optionalText(1000),
   areaIds: z.array(z.string().uuid()).default([]),
@@ -86,7 +94,7 @@ export async function saveArea(
   data: Record<string, unknown>,
   repository: SalesRepository,
 ) {
-  return save(actor, data, masterSchema, (input) => repository.saveArea(input as SalesMasterInput));
+  return save(actor, data, areaSchema, (input) => repository.saveArea(input as SalesAreaInput));
 }
 export async function saveRoute(
   actor: ApplicationPrincipal,

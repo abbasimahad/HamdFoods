@@ -56,7 +56,18 @@ export async function ItemMasterPage({
   const hasContentUnit = itemType !== "FINISHED_GOOD" || supportedContentUnits.length > 0;
   return (
     <ResponsiveContainer>
-      <PageHeader title={title} description={description} />
+      <PageHeader
+        title={title}
+        description={description}
+        actions={
+          <a
+            className="text-sm font-semibold text-[var(--accent)]"
+            href={`/inventory/items-export?type=${route.split("/").pop()}`}
+          >
+            Export to Excel (CSV)
+          </a>
+        }
+      />
       {canManage && (
         <Card className="mb-5 p-5">
           <h2 className="mb-4 font-semibold">Create {title.toLowerCase().replace(/s$/, "")}</h2>

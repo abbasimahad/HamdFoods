@@ -82,6 +82,20 @@ export class PrismaPurchasingRepository implements PurchasingRepository {
   }
 
   async saveSupplier(input: SupplierInput) {
+    // ASI parity (T12): the same supplier name in the same city is the same supplier.
+    const namesake = await prisma.supplier.findFirst({
+      where: {
+        name: { equals: input.name.trim(), mode: "insensitive" },
+        city: { equals: input.city.trim(), mode: "insensitive" },
+        ...(input.id ? { id: { not: input.id } } : {}),
+      },
+      select: { code: true },
+    });
+    if (namesake)
+      throw new PurchasingRepositoryError(
+        "conflict",
+        `Supplier ${namesake.code} already has this name in ${input.city.trim()}. Use that supplier, or add a branch to the name.`,
+      );
     try {
       const data = {
         code: input.code,

@@ -21,6 +21,7 @@ export function SalespersonForm({
       <Field name="name" label="Name" defaultValue={initial?.name ?? ""} required />
       <Field name="phone" label="Phone" defaultValue={initial?.phone ?? ""} />
       <Field name="email" label="Email" type="email" defaultValue={initial?.email ?? ""} />
+      <Field name="address" label="Address" defaultValue={initial?.address ?? ""} />
       <label className="text-sm font-medium">
         Linked ERP user
         <select
