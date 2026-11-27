@@ -2,6 +2,8 @@ import { fileURLToPath } from "node:url";
 
 import { defineConfig } from "vitest/config";
 
+import IntegrationSequencer from "./src/test/integration-sequencer";
+
 export default defineConfig({
   resolve: {
     conditions: ["react-server", "node"],
@@ -16,6 +18,7 @@ export default defineConfig({
     hookTimeout: 120_000,
     include: ["src/**/*.integration.test.ts"],
     setupFiles: ["./src/test/setup-integration.ts"],
+    sequence: { sequencer: IntegrationSequencer },
     testTimeout: 120_000,
   },
 });

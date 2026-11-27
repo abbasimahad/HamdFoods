@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import Decimal from "decimal.js";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { prisma } from "@/server/db/prisma";
 import { PrismaReprocessRepository } from "@/server/production/prisma-reprocess-repository";
@@ -11,6 +11,20 @@ import { PrismaProductionOutputRepository } from "@/server/production/prisma-pro
 import { PrismaInventoryValuationRepository } from "@/server/costing/prisma-inventory-valuation-repository";
 import { PrismaWasteDispositionRepository } from "@/server/inventory/prisma-waste-disposition-repository";
 import { executePhase27GoldenWorkflow } from "./phase27-golden-workflow";
+
+// The fixtures are dated September 2026 and a reprocessed child lot expires 60 days later
+// (2026-11-12). Eligibility is checked against "today", so the clock is pinned to the fixture era;
+// otherwise these tests fail from the day that child lot expires.
+beforeAll(() => {
+  vi.useFakeTimers({
+    toFake: ["Date"],
+    now: new Date("2026-09-15T07:00:00.000Z"),
+    shouldAdvanceTime: true,
+  });
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 describe("reprocess draft and reservation", () => {
   it("creates one linked batch, reserves competitively, and releases a cancellation once", async () => {
