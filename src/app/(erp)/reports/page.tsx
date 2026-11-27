@@ -42,6 +42,8 @@ const groups: readonly {
     title: "Stock",
     permission: "inventory.view",
     links: [
+      ["Stocks Report (opening to closing)", "/reports/stocks"],
+      ["Single Product Stock Ledger", "/reports/stock-ledger"],
       ["Stock Overview", "/inventory/stock-overview"],
       ["Stock Movements", "/inventory/stock-movements"],
       ["Inventory Valuation", "/inventory/valuation"],

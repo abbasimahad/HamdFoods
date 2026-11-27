@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import type { ApplicationPrincipal } from "@/modules/access/domain/principal";
 import { postSingleInventory } from "@/modules/inventory/application/posting";
+import { inventoryValuation } from "@/server/accounting/financial-reporting";
 import { reconciliation } from "@/server/accounting/prisma-accounting-repository";
 import {
   assignExpenseGroup,
@@ -19,6 +20,7 @@ import {
   parseDispatchNumber,
   receiptsVsVouchers,
 } from "@/server/reports/audit-reports";
+import { STOCK_COLUMNS, stockLedger, stocksReport } from "@/server/reports/stock-reports";
 import { PrismaCustomerPaymentRepository } from "@/server/sales/prisma-customer-payment-repository";
 import { PrismaInventoryRepository } from "@/server/inventory/prisma-inventory-repository";
 import { PrismaSalesDispatchRepository } from "@/server/sales/prisma-sales-dispatch-repository";
@@ -494,5 +496,54 @@ describe("ASI parity T5: expense groups", () => {
       /Only expense accounts/,
     );
     await assignExpenseGroup(state.actorUserId, expense.id, null);
+  });
+});
+
+describe("ASI parity T7: stock reports", () => {
+  it("closing stock and value agree with inventory valuation", async () => {
+    const asOf = new Date("2099-12-31T00:00:00.000Z");
+    const rows = await stocksReport({ from: new Date("2026-10-01T00:00:00.000Z"), to: asOf });
+    const valuation = await inventoryValuation(asOf);
+    // Compared per item: another suite seeds a valuation balance directly, without entries.
+    for (const itemId of [state.rawItemId, state.packagingItemId, state.finishedItemId]) {
+      const item = await prisma.item.findUniqueOrThrow({ where: { id: itemId } });
+      const reportRow = rows.find((row) => row.itemId === itemId)!;
+      const valuationRow = valuation.rows.find((row) => row.code === item.code)!;
+      expect(new Decimal(reportRow.closingValue).toFixed(2)).toBe(
+        new Decimal(valuationRow.value).toFixed(2),
+      );
+    }
+    const finished = rows.find((row) => row.itemId === state.finishedItemId)!;
+    expect(finished.unit).toBeTruthy();
+    const opening = new Decimal(finished.opening);
+    const movement = STOCK_COLUMNS.reduce(
+      (total, key) => total.add(finished.columns[key]),
+      new Decimal(0),
+    );
+    expect(opening.add(movement).toFixed()).toBe(new Decimal(finished.closing).toFixed());
+  });
+
+  it("the single-product ledger ends at the owned quantity and names the parties", async () => {
+    const ledger = await stockLedger({
+      itemId: state.finishedItemId,
+      from: new Date("2026-01-01T00:00:00.000Z"),
+      to: new Date("2099-12-31T00:00:00.000Z"),
+      filter: "ALL",
+    });
+    const balance = await prisma.inventoryValuationBalance.findUniqueOrThrow({
+      where: { itemId: state.finishedItemId },
+    });
+    expect(new Decimal(ledger!.closing).toFixed()).toBe(
+      new Decimal(balance.ownedQuantity.toString()).toFixed(),
+    );
+    const sale = ledger!.rows.find((row) => row.type === "Sale");
+    expect(sale?.narration).toMatch(/\S/);
+    const sales = await stockLedger({
+      itemId: state.finishedItemId,
+      from: new Date("2026-01-01T00:00:00.000Z"),
+      to: new Date("2099-12-31T00:00:00.000Z"),
+      filter: "SALES",
+    });
+    expect(sales!.rows.every((row) => row.type === "Sale")).toBe(true);
   });
 });
