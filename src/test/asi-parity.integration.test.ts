@@ -21,6 +21,13 @@ import {
   receiptsVsVouchers,
 } from "@/server/reports/audit-reports";
 import { expenseAccounts, salesVsExpense } from "@/server/reports/expense-reports";
+import {
+  balancesByScope,
+  costVsSales,
+  generalLedgerRange,
+  plAccount,
+  productionReport,
+} from "@/server/reports/finance-reports";
 import { purchaseFacts } from "@/server/reports/purchase-reports";
 import {
   addFact,
@@ -643,5 +650,82 @@ describe("ASI parity T10: expense reports", () => {
     expect(analysis.netSales).toBe(new Decimal(pnl.netSales).toFixed(2));
     const grouped = analysis.rows.reduce((sum, row) => sum.add(row.actual), new Decimal(0));
     expect(grouped.toFixed(2)).toBe(total.toFixed(2));
+  });
+});
+
+describe("ASI parity T11: finance and production reports", () => {
+  const range = {
+    from: new Date("2000-01-01T00:00:00.000Z"),
+    to: new Date("2099-12-31T00:00:00.000Z"),
+  };
+
+  it("the production report carries each finalized batch's cost pool", async () => {
+    const rows = await productionReport(range);
+    const golden = rows.find((row) => row.batchId === state.batchId)!;
+    const snapshot = await prisma.productionBatchCostSnapshot.findUniqueOrThrow({
+      where: { productionBatchId: state.batchId },
+    });
+    expect(golden.total.toFixed(2)).toBe(
+      new Decimal(snapshot.finishedGoodsCostPool.toString()).toFixed(2),
+    );
+    expect(golden.material.add(golden.packing).add(golden.other).toFixed(2)).toBe(
+      golden.total.toFixed(2),
+    );
+    expect(golden.weight.gt(0)).toBe(true);
+  });
+
+  it("the P&L account agrees with the Profit & Loss statement", async () => {
+    const [pl, pnl] = await Promise.all([plAccount(range), profitAndLoss(range)]);
+    expect(pl.netProfit).toBe(new Decimal(pnl.netProfit).toFixed(2));
+    expect(
+      new Decimal(pl.grossSales).sub(pl.discounts).sub(pl.scheme).sub(pl.returns).toFixed(2),
+    ).toBe(pl.netSales);
+    expect(new Decimal(pl.grossProfit).sub(pl.totalDeductions).add(pl.otherIncome).toFixed(2)).toBe(
+      pl.netProfit,
+    );
+  });
+
+  it("party balances equal the subledgers and the GL ledger closes at the GL balance", async () => {
+    const customers = await balancesByScope("CUSTOMERS", range);
+    const ledger = await prisma.customerLedgerEntry.aggregate({ _sum: { signedAmount: true } });
+    expect(customers.reduce((sum, row) => sum.add(row.balance), new Decimal(0)).toFixed(2)).toBe(
+      new Decimal(ledger._sum.signedAmount?.toString() ?? "0").toFixed(2),
+    );
+    const suppliers = await balancesByScope("SUPPLIERS", range);
+    const payable = await prisma.supplierPayableLedgerEntry.aggregate({
+      _sum: { signedAmount: true },
+    });
+    expect(suppliers.reduce((sum, row) => sum.add(row.balance), new Decimal(0)).toFixed(2)).toBe(
+      new Decimal(payable._sum.signedAmount?.toString() ?? "0").negated().toFixed(2),
+    );
+    const assets = await balancesByScope("ASSET", range);
+    expect(assets.length).toBeGreaterThan(0);
+
+    const arMapping = await prisma.accountingAccountMapping.findFirstOrThrow({
+      where: { mappingKey: "ACCOUNTS_RECEIVABLE" },
+      include: { account: true },
+    });
+    const [ar] = await generalLedgerRange({
+      fromCode: arMapping.account.code,
+      toCode: arMapping.account.code,
+      ...range,
+    });
+    const gl = await prisma.accountingJournalLine.aggregate({
+      where: { accountId: arMapping.accountId, journal: { status: "POSTED" } },
+      _sum: { debit: true, credit: true },
+    });
+    expect(ar!.closing.toFixed(2)).toBe(
+      new Decimal(gl._sum.debit?.toString() ?? "0")
+        .sub(gl._sum.credit?.toString() ?? "0")
+        .toFixed(2),
+    );
+    expect(ar!.entries.every((entry) => entry.type.length > 0)).toBe(true);
+  });
+
+  it("product-wise cost vs sales keeps gross profit = net sales - COGS", async () => {
+    const rows = await costVsSales(range);
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows)
+      expect(row.netValue.sub(row.cogs).toFixed(2)).toBe(row.grossProfit.toFixed(2));
   });
 });

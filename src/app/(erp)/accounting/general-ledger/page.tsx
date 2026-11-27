@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { ResponsiveContainer } from "@/components/ui/responsive-container";
@@ -18,6 +19,14 @@ export default async function Page({
       <PageHeader
         title="General Ledger"
         description="Posted lines only; running balance is derived, never stored."
+        actions={
+          <Link
+            className="text-sm font-semibold text-[var(--accent)]"
+            href="/reports/general-ledger"
+          >
+            Detail ledger for an account range
+          </Link>
+        }
       />
       <Card className="mb-4 p-4">
         <form>
@@ -53,6 +62,7 @@ export default async function Page({
             <tr>
               <th className="p-3 text-left">Date</th>
               <th className="p-3 text-left">Journal</th>
+              <th className="p-3 text-left">Narration</th>
               <th className="p-3 text-left">Debit</th>
               <th className="p-3 text-left">Credit</th>
               <th className="p-3 text-left">Balance</th>
@@ -65,13 +75,27 @@ export default async function Page({
                 <td className="p-3 font-semibold">Opening balance</td>
                 <td className="p-3" />
                 <td className="p-3" />
+                <td className="p-3" />
                 <td className="p-3">{formatMoney(result.openingBalance, "")}</td>
               </tr>
             )}
             {result.lines.map((line) => (
               <tr key={line.id}>
                 <td className="p-3">{formatFactoryDate(line.journal.accountingDate)}</td>
-                <td className="p-3">{line.journal.journalNumber}</td>
+                <td className="p-3">
+                  <Link
+                    className="text-[var(--accent)]"
+                    href={`/accounting/journals/${line.journalId}`}
+                  >
+                    {line.journal.journalNumber}
+                  </Link>
+                  {line.journal.sourceNumber ? (
+                    <span className="block text-xs text-[var(--muted)]">
+                      {line.journal.sourceNumber}
+                    </span>
+                  ) : null}
+                </td>
+                <td className="p-3">{line.description ?? line.journal.description}</td>
                 <td className="p-3">{formatMoney(line.debit, "")}</td>
                 <td className="p-3">{formatMoney(line.credit, "")}</td>
                 <td className="p-3">{formatMoney(line.runningBalance, "")}</td>

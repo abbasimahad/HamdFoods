@@ -19,6 +19,9 @@ const groups: readonly {
       ["Balance Sheet", "/accounting/reports/balance-sheet"],
       ["Cash Flow", "/accounting/reports/cash-flow"],
       ["Trial Balance", "/accounting/trial-balance"],
+      ["P & L Account (ASI layout with %)", "/reports/pl-account"],
+      ["General Ledger (detail, account range)", "/reports/general-ledger"],
+      ["Receivables / Payables / account balances", "/reports/balances"],
     ],
   },
   {
@@ -26,6 +29,7 @@ const groups: readonly {
     permission: "accounting.view",
     links: [
       ["Sales & Product Profitability", "/accounting/reports/sales-profitability"],
+      ["Product-wise Cost vs Sales", "/reports/cost-vs-sales"],
       ["Sales Tax (Output / Input)", "/accounting/reports/sales-tax"],
       ["Receivables Aging", "/accounting/reports/receivables-aging"],
     ],
@@ -87,6 +91,7 @@ const groups: readonly {
     links: [
       ["Inventory Valuation & Reconciliation", "/accounting/reports/inventory-valuation"],
       ["WIP & Production Costing", "/accounting/reports/production-costing"],
+      ["Production Report (batch costs)", "/reports/production"],
     ],
   },
 ];
