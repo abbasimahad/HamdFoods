@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -27,7 +27,8 @@ type Action =
   | "integration"
   | "e2e"
   | "backup-drill"
-  | "serve";
+  | "serve"
+  | "e2e-batched";
 
 const action = process.argv[2] as Action | undefined;
 if (!action) throw new Error("A test-database action is required.");
@@ -70,6 +71,15 @@ switch (action) {
     resetAndSeed();
     runPackage(["exec", "tsx", "--conditions=react-server", "scripts/seed-e2e-workflow.ts"]);
     runPackage(["exec", "playwright", "test"]);
+    break;
+  case "e2e-batched":
+    // Same gate as "e2e", but one Playwright run (and so one fresh dev server) per spec file,
+    // in the default file order. `next dev` compiles every visited route into one long-lived
+    // process; on a machine short of memory a single run over all specs can exhaust it.
+    // Optional spec paths after the action limit the run to those files.
+    resetAndSeed();
+    runPackage(["exec", "tsx", "--conditions=react-server", "scripts/seed-e2e-workflow.ts"]);
+    runSpecFilesOneByOne();
     break;
   case "backup-drill":
     resetAndSeed();
@@ -286,6 +296,39 @@ function runPackage(args: readonly string[], childEnvironment: NodeJS.ProcessEnv
   if (!pnpmCli)
     throw new Error("The test lifecycle must be launched through pnpm so its CLI is explicit.");
   command(process.execPath, [pnpmCli, ...args], { env: childEnvironment });
+}
+
+function runSpecFilesOneByOne() {
+  const e2eRoot = path.join(repositoryRoot, "e2e");
+  // Desktop specs first, then the mobile project's specs, as Playwright itself orders them (some
+  // mobile checks read records that desktop specs create).
+  const only = process.argv.slice(3).map((file) => file.replaceAll("\\", "/"));
+  const specs = (readdirSync(e2eRoot, { recursive: true }) as string[])
+    .filter((file) => file.endsWith(".spec.ts"))
+    .map((file) => `e2e/${file.split(path.sep).join("/")}`)
+    .sort(
+      (a, b) =>
+        Number(a.startsWith("e2e/mobile/")) - Number(b.startsWith("e2e/mobile/")) ||
+        a.localeCompare(b),
+    )
+    .filter((spec) => !only.length || only.includes(spec));
+  const failed: string[] = [];
+  for (const spec of specs) {
+    console.log(`\n=== ${spec} ===`);
+    const pnpmCli = process.env.npm_execpath!;
+    const result = spawnSync(process.execPath, [pnpmCli, "exec", "playwright", "test", spec], {
+      cwd: repositoryRoot,
+      env: environment,
+      stdio: "inherit",
+    });
+    if (result.status !== 0) failed.push(spec);
+  }
+  console.log(
+    failed.length
+      ? `\nE2E batches failed: ${failed.join(", ")}`
+      : `\nAll ${specs.length} E2E spec files passed.`,
+  );
+  if (failed.length) process.exit(1);
 }
 
 function withoutDatabaseUrl(source: NodeJS.ProcessEnv) {

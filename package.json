@@ -20,6 +20,7 @@
     "test": "vitest run",
     "test:integration": "tsx scripts/test-database.ts integration",
     "test:e2e": "tsx scripts/test-database.ts e2e",
+    "test:e2e:batched": "tsx scripts/test-database.ts e2e-batched",
     "test:e2e:server": "tsx scripts/test-database.ts serve",
     "test:watch": "vitest",
     "test:db:start": "tsx scripts/test-database.ts start",

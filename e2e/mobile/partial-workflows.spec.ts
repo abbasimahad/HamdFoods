@@ -16,7 +16,11 @@ test("workflow workbenches preserve hierarchy and containment on mobile", async 
       () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
     ),
   ).toBe(true);
-  await page.screenshot({ path: testInfo.outputPath("reprocess-mobile.png"), fullPage: true });
+  await page.screenshot({
+    path: testInfo.outputPath("reprocess-mobile.png"),
+    fullPage: true,
+    caret: "initial",
+  });
   await page.getByRole("link", { name: /^RP-/ }).first().click();
   await expect(page.getByRole("list", { name: "Custody and genealogy" })).toBeVisible();
   expect(
@@ -31,7 +35,11 @@ test("workflow workbenches preserve hierarchy and containment on mobile", async 
       () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
     ),
   ).toBe(true);
-  await page.screenshot({ path: testInfo.outputPath("waste-mobile.png"), fullPage: true });
+  await page.screenshot({
+    path: testInfo.outputPath("waste-mobile.png"),
+    fullPage: true,
+    caret: "initial",
+  });
   await page.getByRole("link", { name: /^WD-/ }).first().click();
   await expect(page.getByRole("list", { name: "Custody and genealogy" })).toBeVisible();
   expect(

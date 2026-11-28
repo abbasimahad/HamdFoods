@@ -74,10 +74,20 @@ test("renders both workflow lists at desktop width without overflow", async ({
   await expect(page).toHaveURL(/status=AWAITING_QC/);
   await expect(page.getByRole("row", { name: /AWAITING_QC/ })).toBeVisible();
   await page.getByRole("link", { name: "Clear" }).click();
-  await page.screenshot({ path: testInfo.outputPath("reprocess-desktop.png"), fullPage: true });
+  // caret: "initial" -- the default hides the caret by injecting a style into the page, which can
+  // land before React hydrates and is then reported as a hydration mismatch.
+  await page.screenshot({
+    path: testInfo.outputPath("reprocess-desktop.png"),
+    fullPage: true,
+    caret: "initial",
+  });
   await page.goto("/production/waste-damage");
   await expect(page.getByRole("heading", { name: "Waste & Damage", exact: true })).toBeVisible();
-  await page.screenshot({ path: testInfo.outputPath("waste-desktop.png"), fullPage: true });
+  await page.screenshot({
+    path: testInfo.outputPath("waste-desktop.png"),
+    fullPage: true,
+    caret: "initial",
+  });
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
