@@ -29,7 +29,6 @@ test("round-10: empty or short boxes get a red message beside them and keep what
   await page.goto("/sales/orders/new");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText(/Choose a customer/).first()).toBeVisible();
-  await expect(page.getByText(/Choose a sales warehouse/).first()).toBeVisible();
   observation.assertClean();
 });
 

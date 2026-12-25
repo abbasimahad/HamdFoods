@@ -1,5 +1,6 @@
 "use client";
 
+import { defaultWarehouseId } from "@/components/ui/default-warehouse";
 import Decimal from "decimal.js";
 import { useActionState, useMemo, useState } from "react";
 import { todayInFactoryTimeZone } from "@/server/shared/factory-local-time";
@@ -173,7 +174,9 @@ export function SalesOrderForm({
           Sales warehouse
           <select
             className="mt-1 min-h-11 w-full rounded-lg border border-[var(--border)] bg-white px-3"
-            defaultValue={initial?.warehouseId ?? ""}
+            defaultValue={
+              initial?.warehouseId ?? defaultWarehouseId(references.warehouses, "sales")
+            }
             name="warehouseId"
             required
           >

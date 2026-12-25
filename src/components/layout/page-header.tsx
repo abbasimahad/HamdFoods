@@ -24,9 +24,7 @@ export function PageHeader({
           {description}
         </p>
       </div>
-      <div className="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">
-        {actions}
-      </div>
+      <div className="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">{actions}</div>
     </header>
   );
 }

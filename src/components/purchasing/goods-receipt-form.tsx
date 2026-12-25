@@ -1,5 +1,6 @@
 "use client";
 
+import { defaultWarehouseId } from "@/components/ui/default-warehouse";
 import { useActionState, useMemo, useState } from "react";
 import type {
   GoodsReceiptRecord,
@@ -184,7 +185,7 @@ export function GoodsReceiptForm({
           Warehouse
           <select
             className="mt-1 min-h-11 w-full rounded-lg border bg-white px-3"
-            defaultValue={initial?.warehouseId ?? ""}
+            defaultValue={initial?.warehouseId ?? defaultWarehouseId(warehouses, "purchase")}
             name="warehouseId"
             required
           >
