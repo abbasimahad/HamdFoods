@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { todayList } from "@/server/dashboard/dashboard-queries";
 import { prisma } from "@/server/db/prisma";
 import { PrismaGoodsReceiptRepository } from "@/server/purchasing/prisma-goods-receipt-repository";
 import { PrismaPurchasingRepository } from "@/server/purchasing/prisma-purchasing-repository";
@@ -83,5 +84,31 @@ describe("simplify: optional QC for trusted suppliers (S9)", () => {
         data: { acceptOnReceipt: false },
       });
     }
+  });
+});
+
+describe("simplify: Today list on the home screen (S10)", () => {
+  it("lists the daily checks the user may see", async () => {
+    const all = await todayList({ sales: true, accounting: true, inventory: true });
+    const labels = all.map((entry) => entry.label);
+    expect(labels).toEqual(
+      expect.arrayContaining([
+        "Gate passes not invoiced",
+        "Cash in hand",
+        "Items out of stock",
+        "Drafts not posted",
+      ]),
+    );
+    const gatePasses = all.find((entry) => entry.label === "Gate passes not invoiced")!;
+    const expected = await prisma.salesDispatch.count({
+      where: {
+        status: { in: ["POSTED", "DELIVERED"] },
+        invoiceLines: { none: { salesInvoice: { status: { not: "CANCELLED" } } } },
+      },
+    });
+    expect(gatePasses.value).toBe(String(expected));
+    expect(all.find((entry) => entry.label === "Cash in hand")!.money).toBe(true);
+    // Without permissions nothing is computed or shown.
+    expect(await todayList({ sales: false, accounting: false, inventory: false })).toEqual([]);
   });
 });

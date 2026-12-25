@@ -16,6 +16,7 @@ import {
   recentActivity,
   salesSnapshot,
   stockAlerts,
+  todayList,
 } from "@/server/dashboard/dashboard-queries";
 
 // Always render with current figures.
@@ -31,13 +32,14 @@ export default async function DashboardPage() {
     purchasing: hasPermission(principal, "purchasing.view"),
     audit: hasPermission(principal, "audit.view"),
   };
-  const [finance, sales, production, stock, pending, activity] = await Promise.all([
+  const [finance, sales, production, stock, pending, activity, today] = await Promise.all([
     can.accounting ? financialSnapshot() : null,
     can.sales || can.accounting ? salesSnapshot() : null,
     can.production ? productionSnapshot() : null,
     can.inventory ? stockAlerts() : null,
     pendingWork(can),
     can.audit ? recentActivity() : null,
+    todayList(can),
   ]);
 
   const salesChange =
@@ -112,6 +114,33 @@ export default async function DashboardPage() {
         description={`Live figures for ${principal.name.split(" ")[0] ?? principal.name} — updated from posted records every time the page opens.`}
         title="Dashboard"
       />
+
+      {today.length ? (
+        <Card className="mb-5 p-4 sm:p-5">
+          <h2 className="text-sm font-semibold">Today</h2>
+          <p className="mt-0.5 text-xs text-[var(--muted)]">
+            The daily checks. Open one to see the details.
+          </p>
+          <ul aria-label="Today" className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
+            {today.map((entry) => (
+              <li key={entry.label}>
+                <Link
+                  className="block h-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-sm hover:border-[var(--accent)]"
+                  href={entry.href}
+                >
+                  <span className="flex items-center justify-between gap-3">
+                    <span>{entry.label}</span>
+                    <StatusBadge tone={entry.attention ? "warning" : "neutral"}>
+                      {entry.money ? formatMoney(entry.value) : entry.value}
+                    </StatusBadge>
+                  </span>
+                  <span className="mt-1 block text-xs text-[var(--muted)]">{entry.detail}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
 
       {tiles.length ? (
         <section
