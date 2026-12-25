@@ -21,6 +21,7 @@ import type {
 import { initialSalesOrderActionState, type SalesOrderAction } from "./sales-order-action-state";
 import { LineEditorControls } from "@/components/ui/line-editor-controls";
 import { FieldError, ValidatedForm } from "@/components/ui/validated-form";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 
 type DraftLine = Omit<
   SalesOrderInput["lines"][number],
@@ -139,35 +140,28 @@ export function SalesOrderForm({
       <input name="linesJson" type="hidden" value={JSON.stringify(lines)} />
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         <div className="text-sm font-medium">
-          <div className="flex items-end justify-between gap-2">
-            <label htmlFor="sales-order-customer">Customer</label>
-            {quickCreateReferences ? (
-              <QuickCreateDialog
-                kind="customer"
-                label="Customer"
-                onCreated={(option) => {
-                  setCustomerOptions((current) => appendOption(current, option));
-                  chooseCustomer(option.value);
-                }}
-                references={quickCreateReferences}
-              />
-            ) : null}
-          </div>
-          <select
-            className="mt-1 min-h-11 w-full rounded-lg border border-[var(--control-border)] bg-white px-3"
-            id="sales-order-customer"
+          {/* Round-10: type the customer code (e.g. 10091) and press Enter. */}
+          <SearchableSelect
+            label="Customer"
             name="customerId"
-            onChange={(event) => chooseCustomer(event.target.value)}
-            required
+            onValueChange={chooseCustomer}
+            options={customerOptions}
+            placeholder="Type code or name"
+            quickCreate={
+              quickCreateReferences ? (
+                <QuickCreateDialog
+                  kind="customer"
+                  label="Customer"
+                  onCreated={(option) => {
+                    setCustomerOptions((current) => appendOption(current, option));
+                    chooseCustomer(option.value);
+                  }}
+                  references={quickCreateReferences}
+                />
+              ) : undefined
+            }
             value={customerId}
-          >
-            <option value="">Select customer</option>
-            {customerOptions.map((candidate) => (
-              <option key={candidate.value} value={candidate.value}>
-                {candidate.label}
-              </option>
-            ))}
-          </select>
+          />
           <FieldError name="customerId" />
         </div>
         <label className="text-sm font-medium">
@@ -279,21 +273,17 @@ export function SalesOrderForm({
                         />
                       </div>
                     ) : null}
-                    <select
-                      aria-label={`Line ${index + 1} finished good`}
-                      className="min-h-10 w-64 rounded-lg border border-[var(--border)] bg-white px-2"
-                      data-field={`line-${index}-item`}
-                      value={line.itemId}
-                      onChange={(event) => chooseItem(index, event.target.value)}
-                      required
-                    >
-                      <option value="">Select finished good</option>
-                      {productOptions.map((candidate) => (
-                        <option key={candidate.value} value={candidate.value}>
-                          {candidate.label}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="w-72">
+                      {/* Round-10: type the product code (e.g. 167) and press Enter. */}
+                      <SearchableSelect
+                        label={`Line ${index + 1} product`}
+                        name={`line-${index}-item`}
+                        onValueChange={(value) => chooseItem(index, value)}
+                        options={productOptions}
+                        placeholder="Type code or name"
+                        value={line.itemId}
+                      />
+                    </div>
                   </td>
                   <Cell value={line.cartons} set={(value) => update(index, "cartons", value)} />
                   <Cell

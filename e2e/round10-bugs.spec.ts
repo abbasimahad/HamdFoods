@@ -28,7 +28,7 @@ test("round-10: empty or short boxes get a red message beside them and keep what
 
   await page.goto("/sales/orders/new");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText(/Choose a customer/).first()).toBeVisible();
+  await expect(page.getByText(/Customer is needed/).first()).toBeVisible();
   observation.assertClean();
 });
 
@@ -52,5 +52,25 @@ test("round-10: Close Month shows the checklist", async ({ page }) => {
   await page.goto("/accounting/month-close");
   await expect(page.getByRole("heading", { name: "Close Month", exact: true })).toBeVisible();
   await expect(page.getByText("Drafts not posted:").first()).toBeVisible();
+  observation.assertClean();
+});
+
+test("round-10: typing a code and pressing Enter picks it and moves to the next box", async ({
+  page,
+}) => {
+  const observation = observeRuntime(page);
+  await login(page);
+  await page.goto("/sales/orders/new");
+  const customer = page.getByRole("combobox", { name: "Customer", exact: true });
+  await customer.click();
+  await customer.fill("P27-CUST");
+  await customer.press("Enter");
+  await expect(customer).toHaveValue(/P27-CUST/);
+  await expect(customer).not.toBeFocused();
+  const product = page.getByRole("combobox", { name: "Line 1 product" });
+  await product.click();
+  await product.fill("P27-FG");
+  await product.press("Enter");
+  await expect(product).toHaveValue(/P27-FG/);
   observation.assertClean();
 });

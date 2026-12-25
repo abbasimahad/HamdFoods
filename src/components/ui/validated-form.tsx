@@ -11,6 +11,8 @@ import {
   type ReactNode,
 } from "react";
 
+import { focusNextControl } from "./searchable-select";
+
 type Errors = Readonly<Record<string, string>>;
 const FieldErrors = createContext<Errors>({});
 
@@ -95,7 +97,27 @@ export function ValidatedForm({
   }
   return (
     <FieldErrors.Provider value={errors}>
-      <form className={className} noValidate onInput={clear} onSubmit={submit} ref={ref}>
+      <form
+        className={className}
+        noValidate
+        onInput={clear}
+        onKeyDown={(event) => {
+          // Round-10: Enter moves to the next box, as in the old software, instead of saving
+          // half a form. Save with the button (or Enter on the button itself).
+          const target = event.target;
+          if (
+            event.key === "Enter" &&
+            target instanceof HTMLInputElement &&
+            target.type !== "submit" &&
+            target.getAttribute("role") !== "combobox"
+          ) {
+            event.preventDefault();
+            focusNextControl(target);
+          }
+        }}
+        onSubmit={submit}
+        ref={ref}
+      >
         {summary.length ? (
           <div
             className="col-span-full rounded-lg border border-[var(--danger-border)] bg-[var(--danger-surface)] px-3 py-2 text-sm text-[var(--danger-ink)]"

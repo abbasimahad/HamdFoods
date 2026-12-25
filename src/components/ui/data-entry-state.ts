@@ -2,6 +2,8 @@ export type SelectOption = {
   value: string;
   label: string;
   keywords?: string;
+  /** The short code staff type (customer or product code); defaults to the first word. */
+  code?: string;
 };
 
 export function filterSelectOptions(
