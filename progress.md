@@ -206,3 +206,11 @@ ASI parity (2026-11-27, branch `feat/asi-parity`):
 - Plan and gap analysis: `docs/plans/2026-11-27-asi-parity.md` (tasks T1-T13 with statuses; resume protocol). Contracts: `docs/specs/2026-11-27-asi-parity-design.md`.
 - T1/T6 party vouchers, T2 trade scheme and sales defaults, T3 invoice freight / bilty / print layouts, T4 receipt-book numbers, T5 expense groups, T7-T11 the ASI report set under `/reports`, T12 copy batch / Excel export / duplicate-name guard / area scope / salesperson address.
 - Workflow inventory: 62 sidebar entries, all `COMPLETE` (Party Vouchers and Expense Groups added).
+
+Round-10 bug log (2026-12-25, branch `fix/round-10-bugs`), from "Club Foods ERP - Manual, Bugs and Improvements" (v0.5.0 test):
+
+- Known problems fixed: free-sample (100% discount) invoice now posts (no zero receivable line); Sales by Product counts returns completed on the last day of the range; kg/litre shown everywhere instead of grams (reports, batch Materials/Packaging/Output tabs, valuation); Stocks Report has a Damaged returns column; expense drafts cancel; new Accounting -> Close Month page with the checklist (now also "Drafts not posted").
+- Screen bugs fixed: Post/Cancel buttons always show the server's answer; Cancel asks for the reason in a pop-up (expense, supplier payment, transfer, sales order, invoice, payment); customer / supplier / sales order forms show a red message beside each wrong box, scroll to it and keep typed values; dispatch and invoice start with the remaining cartons/loose and oldest lots; new sales return loads in place with a dispatch dropdown and plain reason words; ctn/pcs labels on line boxes; new recipe starts empty (keyed on `useRouter().bfcacheId`); units default to the item's own unit with one clear name.
+- Test fixes: the purchase-invoice closed-period test date moved to 2099 (2027-01 is now inside the auto-open horizon).
+- Gate: prettier, eslint, prisma validate, 570 unit / 2 skips, tsc, build, integration 90 / 1 skip, all 24 E2E spec files (batched).
+- Not done (improvement list, owner decisions pending): QC-optional suppliers, one-click batch, Sell now, report de-duplication, Save/Post naming, A.S.I code typing, default warehouse, two-way inspection, import from A.S.I, ready roles, Today home screen; bank-below-zero and ghee-costing decisions.

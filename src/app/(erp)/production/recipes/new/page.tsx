@@ -1,5 +1,5 @@
-import { randomUUID } from "node:crypto";
 import { RecipeForm } from "@/components/production/recipe-form";
+import { FreshOnNavigation } from "@/components/ui/fresh-on-navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
 import { ResponsiveContainer } from "@/components/ui/responsive-container";
@@ -29,23 +29,22 @@ export default async function NewRecipePage() {
         description="Create a versioned DRAFT formulation and Packaging BOM without changing inventory."
       />
       <Card className="p-5">
-        {/* Round-10: a fresh key on every visit so a new recipe never starts with the rows of the
-            last one (the browser can restore the previous form instance). */}
-        <RecipeForm
-          key={randomUUID()}
-          action={saveRecipeAction}
-          items={items}
-          quickCreateReferences={
-            canCreateItems
-              ? {
-                  product: { categories: productCategories, units: masterUnits },
-                  material: { categories: materialCategories, units: masterUnits },
-                  packaging: { categories: packagingCategories, units: masterUnits },
-                }
-              : undefined
-          }
-          units={units}
-        />
+        <FreshOnNavigation>
+          <RecipeForm
+            action={saveRecipeAction}
+            items={items}
+            quickCreateReferences={
+              canCreateItems
+                ? {
+                    product: { categories: productCategories, units: masterUnits },
+                    material: { categories: materialCategories, units: masterUnits },
+                    packaging: { categories: packagingCategories, units: masterUnits },
+                  }
+                : undefined
+            }
+            units={units}
+          />
+        </FreshOnNavigation>
       </Card>
     </ResponsiveContainer>
   );

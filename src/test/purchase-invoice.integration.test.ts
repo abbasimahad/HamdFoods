@@ -672,7 +672,8 @@ describe("purchase invoice: closed period", () => {
     const id = await createInvoice(
       "CLOSEDPOST-001",
       [line("closedPost", { invoicedUnitRate: "6" })],
-      "2027-01-15",
+      // Far past the auto-open horizon (current month + 1), so it never becomes an open month.
+      "2099-01-15",
     );
     await repo.postPurchaseInvoice(id, fixture.actorUserId);
     const posted = await repo.getPurchaseInvoice(id);
