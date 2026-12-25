@@ -45,6 +45,7 @@ export const routes = {
       wasteDamage: "/production/waste-damage",
     },
     sales: {
+      sellNow: "/sales/sell-now",
       orders: "/sales/orders",
       dispatches: "/sales/dispatches",
       invoices: "/sales/invoices",
@@ -204,6 +205,7 @@ export const appNavigation: readonly NavigationItem[] = [
     icon: "sales",
     permission: "sales.view",
     children: [
+      active("Sell Now", routes.future.sales.sellNow, "sales.manage"),
       active("Sales Orders", routes.future.sales.orders, "sales.view"),
       active("Dispatches", routes.future.sales.dispatches, "sales.view"),
       active("Sales Invoices", routes.future.sales.invoices, "sales.view"),

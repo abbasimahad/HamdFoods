@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import type { ApplicationPrincipal } from "@/modules/access/domain/principal";
+import { sellNow } from "@/modules/sales/application/sell-now";
 import { todayList } from "@/server/dashboard/dashboard-queries";
 import { prisma } from "@/server/db/prisma";
 import { PrismaGoodsReceiptRepository } from "@/server/purchasing/prisma-goods-receipt-repository";
@@ -7,6 +9,10 @@ import { defaultExpiryDate } from "@/modules/production/domain/output-calculatio
 import { PrismaProductionBatchRepository } from "@/server/production/prisma-production-batch-repository";
 import { runBatchAsPerRecipe } from "@/server/production/run-batch-as-per-recipe";
 import { PrismaPurchasingRepository } from "@/server/purchasing/prisma-purchasing-repository";
+import { PrismaCustomerPaymentRepository } from "@/server/sales/prisma-customer-payment-repository";
+import { PrismaSalesDispatchRepository } from "@/server/sales/prisma-sales-dispatch-repository";
+import { PrismaSalesInvoiceRepository } from "@/server/sales/prisma-sales-invoice-repository";
+import { PrismaSalesOrderRepository } from "@/server/sales/prisma-sales-order-repository";
 import { todayInFactoryTimeZone } from "@/server/shared/factory-local-time";
 import { executePhase27GoldenWorkflow, type Phase27WorkflowState } from "./phase27-golden-workflow";
 
@@ -247,5 +253,74 @@ describe("simplify: run batch as per recipe in one click (S12)", () => {
     await expect(runBatchAsPerRecipe(batchId, state.actorUserId)).rejects.toThrow(
       /not started yet/,
     );
+  });
+});
+
+describe("simplify: Sell now for counter sales (S13)", () => {
+  const repositories = () => ({
+    orders: new PrismaSalesOrderRepository(),
+    dispatches: new PrismaSalesDispatchRepository(),
+    invoices: new PrismaSalesInvoiceRepository(),
+    payments: new PrismaCustomerPaymentRepository(),
+  });
+  const principal = async (
+    permissions: ApplicationPrincipal["permissions"],
+  ): Promise<ApplicationPrincipal> => {
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: state.actorUserId } });
+    return {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      active: true,
+      roleCodes: [],
+      permissions,
+    };
+  };
+  const sale = (payment: string) => ({
+    customerId: state.customerId,
+    warehouseId: state.sourceWarehouseId,
+    saleDate: todayInFactoryTimeZone(),
+    payment,
+    method: "CASH",
+    linesJson: JSON.stringify([
+      {
+        itemId: state.finishedItemId,
+        cartons: "0",
+        loosePieces: "1",
+        cartonRate: "2400",
+        taxPercent: "0",
+      },
+    ]),
+  });
+
+  it("refuses without the rights to approve and post", async () => {
+    const result = await sellNow(await principal(["sales.manage"]), sale("FULL"), repositories());
+    expect(result.ok).toBe(false);
+  });
+
+  it("makes and posts order, gate pass, invoice and receipt in one go", async () => {
+    // The batch run above (S12) put finished stock in the warehouse.
+    const actor = await principal([
+      "sales.manage",
+      "sales.approve",
+      "sales_invoices.post",
+      "customer_payments.manage",
+    ]);
+    const result = await sellNow(actor, sale("FULL"), repositories());
+    expect(result).toMatchObject({ ok: true });
+    if (!result.ok) return;
+    const invoice = await prisma.salesInvoice.findUniqueOrThrow({
+      where: { id: result.invoiceId },
+      include: { lines: { include: { salesDispatchLine: { include: { salesDispatch: true } } } } },
+    });
+    expect(invoice.status).toBe("POSTED");
+    expect(invoice.lines[0]!.salesDispatchLine.salesDispatch.status).toBe("POSTED");
+    const payment = await prisma.customerPayment.findUniqueOrThrow({
+      where: { id: result.paymentId! },
+      include: { allocations: true },
+    });
+    expect(payment.status).toBe("POSTED");
+    expect(payment.totalAmount.toString()).toBe(invoice.grandTotal.toString());
+    expect(payment.allocations[0]!.allocatedAmount.toString()).toBe(invoice.grandTotal.toString());
   });
 });

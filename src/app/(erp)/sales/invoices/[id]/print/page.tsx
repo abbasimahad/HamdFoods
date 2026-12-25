@@ -1,4 +1,5 @@
 import { formatFactoryDate } from "@/components/ui/format-datetime";
+import { AutoPrint } from "@/components/ui/auto-print";
 import { PrintButton } from "@/components/purchasing/print-button";
 import Decimal from "decimal.js";
 import Link from "next/link";
@@ -30,7 +31,7 @@ export default async function Page({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ layout?: string }>;
+  searchParams: Promise<{ layout?: string; auto?: string }>;
 }) {
   await requirePermission("sales.view");
   const id = (await params).id;
@@ -45,6 +46,7 @@ export default async function Page({
     query.layout === "tax" || query.layout === "named" ? query.layout : "invoice";
   return (
     <main className="mx-auto max-w-5xl bg-white p-8 text-black print:p-0">
+      <AutoPrint enabled={query.auto === "1" && x.status === "POSTED"} />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
         <nav className="flex gap-3 text-sm">
           {LAYOUTS.map(([value, label]) => (

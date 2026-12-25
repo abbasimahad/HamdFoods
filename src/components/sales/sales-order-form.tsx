@@ -2,7 +2,7 @@
 
 import { defaultWarehouseId } from "@/components/ui/default-warehouse";
 import Decimal from "decimal.js";
-import { useActionState, useMemo, useState } from "react";
+import { type ReactNode, useActionState, useMemo, useState } from "react";
 import { todayInFactoryTimeZone } from "@/server/shared/factory-local-time";
 import { QuickCreateDialog } from "@/components/quick-create/quick-create-dialog";
 import type { QuickCreateReferences } from "@/components/quick-create/quick-create-fields";
@@ -46,11 +46,18 @@ export function SalesOrderForm({
   references,
   quickCreateReferences,
   initial,
+  submitLabel = "Save",
+  pendingLabel = "Saving...",
+  extra,
 }: {
   action: SalesOrderAction;
   references: SalesOrderReferences;
   quickCreateReferences?: QuickCreateReferences | undefined;
   initial?: SalesOrderRecord;
+  /** Simplify S13: the Sell now screen reuses this form with its own button and payment part. */
+  submitLabel?: string;
+  pendingLabel?: string;
+  extra?: ReactNode;
 }) {
   const [state, formAction, pending] = useActionState(action, initialSalesOrderActionState);
   const [customerId, setCustomerId] = useState(initial?.customerId ?? "");
@@ -391,16 +398,25 @@ export function SalesOrderForm({
           <dd className="text-right font-bold">{formatSalesMoney(totals.grandTotal)}</dd>
         </dl>
       </div>
+      {extra}
       <div className="flex items-center gap-3">
         <button
           className="min-h-11 rounded-lg bg-[var(--accent)] px-5 font-semibold text-white disabled:opacity-60"
           disabled={pending}
         >
-          {pending ? "Saving..." : "Save"}
+          {pending ? pendingLabel : submitLabel}
         </button>
         {state.message && (
           <span className="text-sm" role="status">
             {state.message}
+            {state.href ? (
+              <>
+                {" "}
+                <a className="font-semibold text-[var(--accent)] underline" href={state.href}>
+                  Open it to finish
+                </a>
+              </>
+            ) : null}
           </span>
         )}
       </div>
