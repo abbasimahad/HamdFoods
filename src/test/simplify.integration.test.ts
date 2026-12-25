@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { ApplicationPrincipal } from "@/modules/access/domain/principal";
 import { billGoodsReceipt } from "@/modules/purchasing/application/bill-goods-receipt";
 import { sellNow } from "@/modules/sales/application/sell-now";
+import { runOpeningImport } from "@/server/administration/asi-opening-import";
 import { todayList } from "@/server/dashboard/dashboard-queries";
 import { prisma } from "@/server/db/prisma";
 import { PrismaGoodsReceiptRepository } from "@/server/purchasing/prisma-goods-receipt-repository";
@@ -420,5 +421,114 @@ describe("simplify: receive and bill together (S14)", () => {
         )
       ).ok,
     ).toBe(false);
+  });
+});
+
+describe("simplify: import opening balances from an A.S.I export (S15)", () => {
+  it("checks first, imports once, and never doubles a balance or stock", async () => {
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: state.actorUserId } });
+    const actor: ApplicationPrincipal = {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      active: true,
+      roleCodes: [],
+      permissions: ["accounting.manage", "inventory.manage"],
+    };
+    const golden = await prisma.customer.findUniqueOrThrow({ where: { id: state.customerId } });
+    const stamp = Date.now();
+    const customer = await prisma.customer.create({
+      data: {
+        code: `S15C${stamp}`,
+        name: "S15 Import Customer",
+        phone: "0300",
+        address: "Here",
+        areaId: golden.areaId,
+      },
+    });
+    const supplier = await prisma.supplier.create({
+      data: {
+        code: `S15S${stamp}`,
+        name: "S15 Import Supplier",
+        contactPerson: "S15",
+        phone: "0300",
+        address: "Here",
+        city: "Here",
+      },
+    });
+    const openingDate = todayInFactoryTimeZone();
+    const customers = `Code,Balance\n${customer.code.toLowerCase()},"1,500.00"\nNOPE-${stamp},10\n`;
+    const checked = await runOpeningImport(actor, {
+      kind: "CUSTOMERS",
+      text: customers,
+      openingDate,
+      commit: true,
+    });
+    // One bad row stops the whole import.
+    expect(checked.committed).toBe(false);
+    expect(checked.problems.map((problem) => problem.line)).toEqual([3]);
+    const good = `Code,Balance\n${customer.code},"1,500.00"\n`;
+    const imported = await runOpeningImport(actor, {
+      kind: "CUSTOMERS",
+      text: good,
+      openingDate,
+      commit: true,
+    });
+    expect(imported).toMatchObject({ committed: true, imported: 1, problems: [] });
+    const voucher = await prisma.partyVoucher.findFirstOrThrow({
+      where: { customerId: customer.id, kind: "CUSTOMER_OPENING_BALANCE" },
+    });
+    expect(voucher.amount.toFixed(2)).toBe("1500.00");
+    const again = await runOpeningImport(actor, {
+      kind: "CUSTOMERS",
+      text: good,
+      openingDate,
+      commit: true,
+    });
+    expect(again.imported).toBe(0);
+    expect(again.problems[0]?.message).toMatch(/already has opening balance/);
+
+    const suppliers = await runOpeningImport(actor, {
+      kind: "SUPPLIERS",
+      text: `Code\tBalance\n${supplier.code}\t-250\n`,
+      openingDate,
+      commit: true,
+    });
+    expect(suppliers.imported).toBe(1);
+
+    const warehouse = await prisma.warehouse.findUniqueOrThrow({
+      where: { id: state.sourceWarehouseId },
+    });
+    const raw = await prisma.item.findUniqueOrThrow({ where: { id: state.rawItemId } });
+    const stock = `Item Code,Warehouse,Qty,Unit,Rate\n${raw.code},${warehouse.code},2,KG,300\n`;
+    const before = await prisma.inventoryMovement.count({
+      where: { itemId: raw.id, movementType: "OPENING_BALANCE" },
+    });
+    const stockImport = await runOpeningImport(actor, {
+      kind: "STOCK",
+      text: stock,
+      openingDate,
+      commit: true,
+    });
+    // The golden workflow may already have imported this item and warehouse on a reused DB.
+    if (stockImport.imported === 1) {
+      const movement = await prisma.inventoryMovement.findFirstOrThrow({
+        where: { sourceKey: `ASI-OPENING:${raw.id}:${warehouse.id}` },
+      });
+      expect(movement.quantity.toString()).toBe("2000");
+      expect(
+        await prisma.inventoryMovement.count({
+          where: { itemId: raw.id, movementType: "OPENING_BALANCE" },
+        }),
+      ).toBe(before + 1);
+    }
+    const stockAgain = await runOpeningImport(actor, {
+      kind: "STOCK",
+      text: stock,
+      openingDate,
+      commit: true,
+    });
+    expect(stockAgain.imported).toBe(0);
+    expect(stockAgain.problems[0]?.message).toMatch(/already imported/);
   });
 });

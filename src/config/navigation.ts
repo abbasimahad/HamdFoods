@@ -67,6 +67,7 @@ export const routes = {
       partyVouchers: "/accounting/party-vouchers",
       expenseGroups: "/accounting/expense-groups",
       monthClose: "/accounting/month-close",
+      openingImport: "/accounting/opening-import",
       receivables: "/accounting/receivables",
       payables: "/accounting/payables",
       expenses: "/accounting/expenses",
@@ -237,6 +238,10 @@ export const appNavigation: readonly NavigationItem[] = [
       active("Manual Journals", routes.future.accounting.manualJournals, "manual_journals.manage"),
       active("Settings & Periods", routes.future.accounting.settings, "accounting.manage"),
       active("Close Month", routes.future.accounting.monthClose, "accounting.manage"),
+      activeAny("Import Opening Balances", routes.future.accounting.openingImport, [
+        "accounting.manage",
+        "inventory.manage",
+      ]),
       active("Cash & Bank", routes.future.accounting.cashBankAccounts, "accounting.view"),
       active("Treasury Transfers", routes.future.accounting.transfers, "accounting.view"),
       active("Receivables", routes.future.accounting.receivables, "accounting.view"),
