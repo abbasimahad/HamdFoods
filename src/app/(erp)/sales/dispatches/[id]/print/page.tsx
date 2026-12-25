@@ -1,5 +1,6 @@
 import { formatFactoryDate } from "@/components/ui/format-datetime";
 import { PrintButton } from "@/components/purchasing/print-button";
+import { AutoPrint } from "@/components/ui/auto-print";
 import { notFound } from "next/navigation";
 import { PrintCompanyHeader } from "@/components/administration/print-company-header";
 import { PrismaCompanyProfileRepository } from "@/server/administration/prisma-company-profile-repository";
@@ -7,8 +8,10 @@ import { requirePermission } from "@/server/auth/server-guards";
 import { PrismaSalesDispatchRepository } from "@/server/sales/prisma-sales-dispatch-repository";
 export default async function PrintSalesDispatchPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ auto?: string }>;
 }) {
   await requirePermission("sales.view");
   const [dispatch, companyProfile] = await Promise.all([
@@ -21,6 +24,7 @@ export default async function PrintSalesDispatchPage({
       <div className="mb-4 flex justify-end print:hidden">
         <PrintButton label="Print delivery note" />
       </div>
+      <AutoPrint enabled={(await searchParams).auto === "1" && dispatch.status !== "DRAFT"} />
       <PrintCompanyHeader profile={companyProfile} />
       <header className="mb-8 flex justify-between border-b pb-5">
         <div>
