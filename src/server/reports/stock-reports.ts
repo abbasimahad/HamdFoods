@@ -115,13 +115,19 @@ export type StockReportRow = {
   columnValues: Record<StockColumn, string>;
   unitCost: string | null;
   notSaleable: string;
+  /** Returned pieces inspected as damaged in the period (ASI "Damage" column; already in stock). */
+  damagedReturns: string;
 };
 
-/** Display quantity: canonical grams and millilitres are shown as kg and litres. */
+/**
+ * Display quantity. Stock is stored in the canonical unit -- grams for every mass item and
+ * millilitres for every volume item, whether its stock unit is KG or G (L or ML) -- so both are
+ * shown as kg (ltr). Piece items stay in pieces.
+ */
 export function displayUnit(code: string, symbol: string) {
   const upper = code.toUpperCase();
-  if (upper === "G") return { factor: new Decimal(1000), label: "kg" };
-  if (upper === "ML") return { factor: new Decimal(1000), label: "ltr" };
+  if (upper === "G" || upper === "KG") return { factor: new Decimal(1000), label: "kg" };
+  if (upper === "ML" || upper === "L") return { factor: new Decimal(1000), label: "ltr" };
   return { factor: new Decimal(1), label: symbol };
 }
 
@@ -135,7 +141,7 @@ export async function stocksReport(input: {
     ...(input.itemType ? { itemType: input.itemType } : {}),
     ...(input.categoryId ? { categoryId: input.categoryId } : {}),
   };
-  const [items, before, during, statusRows] = await Promise.all([
+  const [items, before, during, statusRows, damagedRows] = await Promise.all([
     prisma.item.findMany({
       where: itemWhere,
       include: { category: true, stockUnit: true },
@@ -164,7 +170,18 @@ export async function stocksReport(input: {
       },
       _sum: { quantity: true },
     }),
+    prisma.inventoryMovement.groupBy({
+      by: ["itemId"],
+      where: {
+        movementType: "RETURN_TO_DAMAGED",
+        status: "DAMAGED",
+        postedAt: { gte: input.from, lte: input.to },
+        item: itemWhere,
+      },
+      _sum: { quantity: true },
+    }),
   ]);
+  const damaged = new Map(damagedRows.map((row) => [row.itemId, row._sum.quantity]));
   const opening = new Map(before.map((row) => [row.itemId, row._sum]));
   const notSaleable = new Map(statusRows.map((row) => [row.itemId, row._sum.quantity]));
   const rows: StockReportRow[] = [];
@@ -186,7 +203,7 @@ export async function stocksReport(input: {
     }
     const openQty = new Decimal(opening.get(item.id)?.quantityEffect?.toString() ?? "0");
     const openValue = new Decimal(opening.get(item.id)?.valueDelta?.toString() ?? "0");
-    if (!touched && openQty.isZero() && openValue.isZero()) continue;
+    if (!touched && openQty.isZero() && openValue.isZero() && !damaged.has(item.id)) continue;
     const closingQty = STOCK_COLUMNS.reduce((total, key) => total.add(columnQty[key]), openQty);
     const closingValue = STOCK_COLUMNS.reduce(
       (total, key) => total.add(columnValue[key]),
@@ -214,6 +231,7 @@ export async function stocksReport(input: {
         ? closingValue.div(closingQty.div(unit.factor)).toDecimalPlaces(4).toFixed()
         : null,
       notSaleable: shown(new Decimal(notSaleable.get(item.id)?.toString() ?? "0")),
+      damagedReturns: shown(new Decimal(damaged.get(item.id)?.toString() ?? "0")),
     });
   }
   return rows;

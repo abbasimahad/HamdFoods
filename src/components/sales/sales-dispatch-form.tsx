@@ -1,7 +1,7 @@
 "use client";
 
 import { formatFactoryDate } from "@/components/ui/format-datetime";
-import { useActionState, useMemo, useState } from "react";
+import { startTransition, useActionState, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
 import { normalizeCartonQuantity } from "@/modules/quantity/domain/cartons";
@@ -57,14 +57,23 @@ export function SalesDispatchForm({
         }))
       : (order?.lines
           .filter((line) => new Decimal(line.remainingPieces).gt(0))
-          .map((line) => ({
-            salesOrderLineId: line.id,
-            cartons: "0",
-            loosePieces: "0",
-            notes: "",
-            allocations: [],
-          })) ?? []),
+          .map((line) => {
+            // Round-10: the dispatch starts with what is still to deliver on the order, split
+            // into cartons and loose pieces, and its oldest lots already picked; staff only
+            // change it for a part delivery.
+            const remaining = new Decimal(line.remainingPieces);
+            const pack = Math.max(1, line.piecesPerCarton);
+            const cartons = remaining.div(pack).floor();
+            return {
+              salesOrderLineId: line.id,
+              cartons: cartons.toFixed(),
+              loosePieces: remaining.sub(cartons.mul(pack)).toFixed(),
+              notes: "",
+              allocations: suggest(line, remaining.toFixed()),
+            };
+          }) ?? []),
   );
+  const [quantityError, setQuantityError] = useState("");
   const orderLines = useMemo(() => order?.lines ?? [], [order]);
   const update = (
     index: number,
@@ -93,7 +102,22 @@ export function SalesDispatchForm({
     [lines, orderLines],
   );
   return (
-    <form action={formAction} className="space-y-5">
+    <form
+      className="space-y-5"
+      onSubmit={(event) => {
+        event.preventDefault();
+        // Lines left at 0 are not part of this dispatch; at least one must have a quantity.
+        const sending = lines.filter((_, index) => new Decimal(totals[index] ?? 0).gt(0));
+        if (!sending.length) {
+          setQuantityError("Enter cartons or loose pieces for at least one product.");
+          return;
+        }
+        setQuantityError("");
+        const data = new FormData(event.currentTarget);
+        data.set("linesJson", JSON.stringify(sending));
+        startTransition(() => formAction(data));
+      }}
+    >
       {initial && <input name="id" type="hidden" value={initial.id} />}
       <input name="salesOrderId" type="hidden" value={initial?.salesOrderId ?? order?.id ?? ""} />
       <input name="linesJson" type="hidden" value={JSON.stringify(lines)} />
@@ -193,17 +217,17 @@ export function SalesDispatchForm({
                     onClick={() => setAllocations(index, suggest(orderLine, totals[index]!))}
                     type="button"
                   >
-                    Suggest FEFO allocation
+                    Pick oldest stock
                   </button>
                 </div>
                 <div className="mt-3 grid gap-3 sm:grid-cols-3">
                   <NumberField
-                    label="Cartons"
+                    label={`${orderLine.itemName}: cartons (ctn)`}
                     value={line.cartons}
                     set={(value) => update(index, "cartons", value)}
                   />
                   <NumberField
-                    label="Loose pieces"
+                    label={`${orderLine.itemName}: loose (pcs)`}
                     value={line.loosePieces}
                     set={(value) => update(index, "loosePieces", value)}
                   />
@@ -337,11 +361,15 @@ export function SalesDispatchForm({
         >
           {pending ? "Saving..." : initial ? "Save draft" : "Create draft dispatch"}
         </button>
-        {state.message && (
-          <span className="text-sm" role="status">
+        {quantityError ? (
+          <span className="text-sm font-semibold text-red-700" role="alert">
+            {quantityError}
+          </span>
+        ) : state.message ? (
+          <span className={`text-sm ${state.ok ? "" : "text-red-700"}`} role="status">
             {state.message}
           </span>
-        )}
+        ) : null}
       </div>
       <p className="text-xs text-[var(--muted)]">
         Lot rows are ordered by expiry. The server recalculates carton math, remaining quantities,

@@ -3,6 +3,8 @@ import "server-only";
 import Decimal from "decimal.js";
 
 import { prisma } from "@/server/db/prisma";
+import { startOfFactoryLocalDay } from "@/server/reports/report-dates";
+import { endOfFactoryLocalDay, factoryBusinessDate } from "@/server/shared/factory-local-time";
 
 /**
  * ASI parity (T8): sales reports. Every figure comes from POSTED invoice lines and COMPLETED
@@ -67,7 +69,12 @@ export async function salesFacts(filter: SalesFilter): Promise<SalesLineFact[]> 
       where: {
         status: "COMPLETED",
         type: "INVOICED_RETURN",
-        completedAt: { gte: filter.from, lte: filter.to },
+        // Invoice dates are business days, but a return carries the instant it was completed:
+        // the whole factory-local day range is covered, including the last day.
+        completedAt: {
+          gte: startOfFactoryLocalDay(businessDayText(filter.from)),
+          lte: endOfFactoryLocalDay(businessDayText(filter.to)),
+        },
         ...(filter.customerId ? { customerId: filter.customerId } : {}),
       },
       include: {
@@ -261,6 +268,11 @@ export async function salesReturnLines(filter: SalesFilter) {
         line.netAmount === null ? null : dec(line.netAmount).sub(dec(line.taxAmount)).toFixed(2),
     })),
   );
+}
+
+/** The factory-local YYYY-MM-DD of a filter date (a business-day date or an instant). */
+function businessDayText(value: Date) {
+  return factoryBusinessDate(value).toISOString().slice(0, 10);
 }
 
 function dec(value: { toString(): string } | null | undefined) {

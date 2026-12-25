@@ -4,6 +4,7 @@ import { useActionState, useMemo, useState } from "react";
 import Link from "next/link";
 import { ActionFeedback } from "@/components/ui/action-feedback";
 import { FormActions } from "@/components/ui/form-actions";
+import { FieldError, ValidatedForm } from "@/components/ui/validated-form";
 import type { CustomerRecord, SalesReferenceData } from "@/modules/sales/application/contracts";
 import { initialSalesActionState, type SalesAction } from "./action-state";
 
@@ -38,14 +39,26 @@ export function CustomerForm({
     );
   }
   return (
-    <form action={formAction} className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+    <ValidatedForm
+      action={formAction}
+      className="grid gap-3 md:grid-cols-2 xl:grid-cols-3"
+      serverMessage={state.message}
+      serverOk={state.ok}
+    >
       {initial && <input name="id" type="hidden" value={initial.id} />}
       <Section title="Basic information" />
-      <Field name="code" label="Customer code" defaultValue={initial?.code ?? ""} required />
+      <Field
+        name="code"
+        label="Customer code"
+        defaultValue={initial?.code ?? ""}
+        minLength={2}
+        required
+      />
       <Field
         name="name"
         label="Customer / business name"
         defaultValue={initial?.name ?? ""}
+        minLength={2}
         required
       />
       <Select
@@ -61,7 +74,13 @@ export function CustomerForm({
         defaultValue={initial?.contactPerson ?? ""}
       />
       <Section title="Contact" />
-      <Field name="phone" label="Phone" defaultValue={initial?.phone ?? ""} required />
+      <Field
+        name="phone"
+        label="Phone"
+        defaultValue={initial?.phone ?? ""}
+        minLength={5}
+        required
+      />
       <Field
         name="secondaryPhone"
         label="Secondary phone"
@@ -74,9 +93,11 @@ export function CustomerForm({
         <textarea
           className="mt-1 min-h-20 w-full rounded-lg border border-[var(--border)] px-3 py-2"
           defaultValue={initial?.address}
+          minLength={5}
           name="address"
           required
         />
+        <FieldError name="address" />
       </label>
       <Field name="city" label="City" defaultValue={initial?.city ?? ""} />
       <label className="text-sm font-medium">
@@ -95,6 +116,7 @@ export function CustomerForm({
             </option>
           ))}
         </select>
+        <FieldError name="areaId" />
       </label>
       <label className="text-sm font-medium">
         Route
@@ -164,7 +186,7 @@ export function CustomerForm({
         message={state.message}
         ok={state.ok}
       />
-    </form>
+    </ValidatedForm>
   );
 }
 function Section({ title }: { title: string }) {
@@ -181,6 +203,7 @@ function Field({
   type = "text",
   required = false,
   inputMode,
+  minLength,
 }: {
   name: string;
   label: string;
@@ -188,6 +211,7 @@ function Field({
   type?: string;
   required?: boolean;
   inputMode?: "decimal";
+  minLength?: number;
 }) {
   return (
     <label className="text-sm font-medium">
@@ -198,9 +222,11 @@ function Field({
         inputMode={inputMode}
         min={type === "number" ? 0 : undefined}
         name={name}
+        minLength={minLength}
         required={required}
         type={type}
       />
+      <FieldError name={name} />
     </label>
   );
 }

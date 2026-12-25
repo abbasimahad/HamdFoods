@@ -17,33 +17,59 @@ export class PeriodCloseError extends Error {}
 export async function periodCloseReadiness(periodId: string): Promise<CloseReadiness> {
   const period = await prisma.accountingPeriod.findUnique({ where: { id: periodId } });
   if (!period) throw new PeriodCloseError("Accounting period was not found.");
-  const [lines, unresolvedBlocks, nonFinalValuations, draftJournals, reconciliationRows] =
-    await Promise.all([
-      prisma.accountingJournalLine.findMany({
-        where: {
-          journal: {
-            status: "POSTED",
-            accountingDate: { gte: period.startDate, lte: period.endDate },
-          },
+  const inPeriod = { gte: period.startDate, lte: period.endDate };
+  const [
+    lines,
+    unresolvedBlocks,
+    nonFinalValuations,
+    draftJournals,
+    reconciliationRows,
+    draftDocuments,
+  ] = await Promise.all([
+    prisma.accountingJournalLine.findMany({
+      where: {
+        journal: {
+          status: "POSTED",
+          accountingDate: { gte: period.startDate, lte: period.endDate },
         },
-      }),
-      prisma.accountingPostingBlock.count({
-        where: {
-          resolvedAt: null,
-          createdAt: { gte: period.startDate, lte: endOfDay(period.endDate) },
-        },
-      }),
-      prisma.inventoryValuationEntry.count({
-        where: {
-          effectiveAt: { gte: period.startDate, lte: period.endDate },
-          state: { not: "FINAL" },
-        },
-      }),
-      prisma.accountingJournal.count({
-        where: { status: "DRAFT", accountingDate: { gte: period.startDate, lte: period.endDate } },
-      }),
-      reconciliation(),
-    ]);
+      },
+    }),
+    prisma.accountingPostingBlock.count({
+      where: {
+        resolvedAt: null,
+        createdAt: { gte: period.startDate, lte: endOfDay(period.endDate) },
+      },
+    }),
+    prisma.inventoryValuationEntry.count({
+      where: {
+        effectiveAt: { gte: period.startDate, lte: period.endDate },
+        state: { not: "FINAL" },
+      },
+    }),
+    prisma.accountingJournal.count({
+      where: { status: "DRAFT", accountingDate: { gte: period.startDate, lte: period.endDate } },
+    }),
+    reconciliation(),
+    // Round-10 month-close checklist: business drafts dated in the month that were never posted.
+    Promise.all([
+      prisma.salesInvoice.count({ where: { status: "DRAFT", invoiceDate: inPeriod } }),
+      prisma.customerPayment.count({ where: { status: "DRAFT", paymentDate: inPeriod } }),
+      prisma.expenseVoucher.count({ where: { status: "DRAFT", expenseDate: inPeriod } }),
+      prisma.supplierPayment.count({ where: { status: "DRAFT", paymentDate: inPeriod } }),
+      prisma.treasuryTransfer.count({ where: { status: "DRAFT", transferDate: inPeriod } }),
+    ]),
+  ]);
+  const [draftInvoices, draftReceipts, draftExpenses, draftSupplierPayments, draftTransfers] =
+    draftDocuments;
+  const draftSummary = [
+    [draftInvoices, "sales invoice"],
+    [draftReceipts, "customer payment"],
+    [draftExpenses, "expense"],
+    [draftSupplierPayments, "supplier payment"],
+    [draftTransfers, "transfer"],
+  ]
+    .filter(([count]) => Number(count) > 0)
+    .map(([count, label]) => `${count} ${label}${Number(count) === 1 ? "" : "s"}`);
   const debits = lines.reduce((sum, line) => sum.add(line.debit.toString()), new Decimal(0));
   const credits = lines.reduce((sum, line) => sum.add(line.credit.toString()), new Decimal(0));
   const controlDifferences = reconciliationRows.filter(
@@ -78,6 +104,14 @@ export async function periodCloseReadiness(periodId: string): Promise<CloseReadi
         controlDifferences.length === 0
           ? "Current comparable control balances agree."
           : `${controlDifferences.length} comparable control reconciliation difference(s) remain.`,
+    },
+    {
+      label: "Drafts not posted",
+      state: draftSummary.length === 0 ? ("pass" as const) : ("warning" as const),
+      detail:
+        draftSummary.length === 0
+          ? "Every invoice, payment, expense and transfer dated in this month is posted or cancelled."
+          : `Still draft: ${draftSummary.join(", ")}. Post or cancel them before closing.`,
     },
     {
       label: "Draft journals",

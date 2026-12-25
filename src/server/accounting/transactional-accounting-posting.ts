@@ -491,11 +491,17 @@ export async function postSalesInvoiceAccounting(
     actorUserId,
     allowHistoricalBackfill,
     lines: [
-      {
-        mapping: "ACCOUNTS_RECEIVABLE",
-        debit: invoice.grandTotal.toString(),
-        customerId: invoice.customerId,
-      },
+      // A free sample (100% discount) has a zero receivable: the journal is then discount
+      // against revenue only, because a journal line can never carry a zero amount.
+      ...(new Decimal(invoice.grandTotal.toString()).gt(0)
+        ? [
+            {
+              mapping: "ACCOUNTS_RECEIVABLE" as const,
+              debit: invoice.grandTotal.toString(),
+              customerId: invoice.customerId,
+            },
+          ]
+        : []),
       ...(new Decimal(invoice.discountTotal.toString()).gt(0)
         ? [
             {

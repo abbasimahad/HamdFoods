@@ -10,10 +10,12 @@ import { requirePermission } from "@/server/auth/server-guards";
 import { PrismaCustomerPaymentRepository } from "@/server/sales/prisma-customer-payment-repository";
 import {
   allocateCustomerCreditAction,
-  cancelCustomerPaymentFormAction,
-  postCustomerPaymentFormAction,
-  reverseCustomerPaymentFormAction,
+  cancelCustomerPaymentAction,
+  postCustomerPaymentAction,
+  reverseCustomerPaymentAction,
 } from "../actions";
+import { ReasonActionButton } from "@/components/ui/reason-action-button";
+import { ResultForm } from "@/components/ui/result-form";
 import { formatMoney } from "@/components/ui/format-money";
 import { todayInFactoryTimeZone } from "@/server/shared/factory-local-time";
 export default async function CustomerPaymentDetailPage({
@@ -147,19 +149,19 @@ export default async function CustomerPaymentDetailPage({
         )}
       {canManage && payment.status === "DRAFT" && (
         <Card className="mt-4 flex gap-3 p-5">
-          <form action={postCustomerPaymentFormAction}>
+          <ResultForm action={postCustomerPaymentAction}>
             <input name="id" type="hidden" value={payment.id} />
             <input name="customerId" type="hidden" value={payment.customerId} />
             <button className="rounded bg-[var(--accent)] px-4 py-2 text-white">
               Post payment
             </button>
-          </form>
-          <form action={cancelCustomerPaymentFormAction}>
-            <input name="id" type="hidden" value={payment.id} />
-            <input name="customerId" type="hidden" value={payment.customerId} />
-            <input name="reason" placeholder="Reason" required />
-            <button className="ml-2 rounded border px-4 py-2">Cancel draft</button>
-          </form>
+          </ResultForm>
+          <ReasonActionButton
+            action={cancelCustomerPaymentAction}
+            hidden={{ id: payment.id, customerId: payment.customerId }}
+            label="Cancel draft"
+            title="Why are you cancelling this payment draft?"
+          />
         </Card>
       )}
       {canManage &&
@@ -172,7 +174,7 @@ export default async function CustomerPaymentDetailPage({
               This creates a linked opposite receivable and cash entry; it does not alter the
               receipt.
             </p>
-            <form action={reverseCustomerPaymentFormAction} className="mt-3 flex flex-wrap gap-3">
+            <ResultForm action={reverseCustomerPaymentAction} className="mt-3 flex flex-wrap gap-3">
               <input name="id" type="hidden" value={payment.id} />
               <input name="customerId" type="hidden" value={payment.customerId} />
               <input
@@ -183,7 +185,7 @@ export default async function CustomerPaymentDetailPage({
               />
               <input name="reason" minLength={3} placeholder="Reason for reversal" required />
               <button className="rounded border px-4 py-2">Reverse payment</button>
-            </form>
+            </ResultForm>
           </Card>
         )}
     </ResponsiveContainer>

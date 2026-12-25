@@ -21,6 +21,19 @@ const reasons: readonly SalesReturnReason[] = [
   "ORDER_CANCELLED",
   "OTHER",
 ];
+export const REASON_LABELS: Record<SalesReturnReason, string> = {
+  CUSTOMER_REJECTION: "Customer did not want it",
+  WRONG_PRODUCT: "Wrong product",
+  WRONG_QUANTITY: "Wrong quantity",
+  DAMAGED_IN_TRANSIT: "Damaged on the way",
+  PRODUCT_DEFECT: "Product fault",
+  PACKAGING_DEFECT: "Packing fault",
+  EXPIRED: "Expired",
+  SHORT_EXPIRY: "Near expiry",
+  QUALITY_COMPLAINT: "Quality complaint",
+  ORDER_CANCELLED: "Order cancelled",
+  OTHER: "Other",
+};
 export function SalesReturnForm({
   source,
   references,
@@ -80,9 +93,7 @@ export function SalesReturnForm({
       <input name="salesDispatchId" type="hidden" value={source.salesDispatchId} />
       <input name="linesJson" type="hidden" value={JSON.stringify(submitted)} />
       <div className="rounded-lg bg-[var(--surface)] p-3 text-sm">
-        <strong>
-          {source.type === "INVOICED_RETURN" ? "Invoiced return" : "Pre-invoice dispatch refusal"}
-        </strong>
+        <strong>{source.type === "INVOICED_RETURN" ? "Return" : "Refused at delivery"}</strong>
         <br />
         {source.customerName} — {source.sourceNumber}.{" "}
         {source.type === "DISPATCH_REFUSAL" && "No financial credit will be created."}
@@ -153,6 +164,7 @@ export function SalesReturnForm({
                 <td className="p-3">{line.returnablePieces} pcs</td>
                 <td className="p-3">
                   <input
+                    aria-label={`${line.itemName} cartons returned`}
                     className="w-20 rounded border p-2"
                     min="0"
                     step="1"
@@ -162,9 +174,11 @@ export function SalesReturnForm({
                       set(line.salesDispatchAllocationId, "cartons", event.target.value)
                     }
                   />
+                  <span className="ml-1 text-xs text-[var(--muted)]">ctn</span>
                 </td>
                 <td className="p-3">
                   <input
+                    aria-label={`${line.itemName} loose pieces returned`}
                     className="w-20 rounded border p-2"
                     min="0"
                     step="1"
@@ -174,9 +188,11 @@ export function SalesReturnForm({
                       set(line.salesDispatchAllocationId, "loosePieces", event.target.value)
                     }
                   />
+                  <span className="ml-1 text-xs text-[var(--muted)]">pcs</span>
                 </td>
                 <td className="p-3">
                   <select
+                    aria-label={`${line.itemName} return reason`}
                     className="rounded border bg-white p-2"
                     value={line.reason}
                     onChange={(event) =>
@@ -184,7 +200,9 @@ export function SalesReturnForm({
                     }
                   >
                     {reasons.map((reason) => (
-                      <option key={reason}>{reason}</option>
+                      <option key={reason} value={reason}>
+                        {REASON_LABELS[reason]}
+                      </option>
                     ))}
                   </select>
                 </td>

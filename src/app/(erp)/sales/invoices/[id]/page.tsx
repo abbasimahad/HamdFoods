@@ -8,7 +8,9 @@ import { ResponsiveContainer } from "@/components/ui/responsive-container";
 import { hasPermission } from "@/modules/access/domain/principal";
 import { requirePermission } from "@/server/auth/server-guards";
 import { PrismaSalesInvoiceRepository } from "@/server/sales/prisma-sales-invoice-repository";
-import { postInvoiceFormAction, cancelInvoiceFormAction } from "../actions";
+import { postInvoiceAction, cancelInvoiceAction } from "../actions";
+import { ReasonActionButton } from "@/components/ui/reason-action-button";
+import { ResultForm } from "@/components/ui/result-form";
 import { formatMoney } from "@/components/ui/format-money";
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const principal = await requirePermission("sales.view");
@@ -107,23 +109,24 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       {(canManage || canPost) && x.status === "DRAFT" && (
         <Card className="mt-4 flex flex-wrap items-center gap-3 p-5">
           {canPost ? (
-            <form action={postInvoiceFormAction}>
+            <ResultForm action={postInvoiceAction}>
               <input name="id" type="hidden" value={x.id} />
               <button className="rounded bg-[var(--accent)] px-4 py-2 text-white">
                 Post invoice
               </button>
-            </form>
+            </ResultForm>
           ) : (
             <p className="text-sm text-[var(--muted)]">
               Draft ready. Accounts posts the invoice to the customer&apos;s account.
             </p>
           )}
           {canManage && (
-            <form action={cancelInvoiceFormAction}>
-              <input name="id" type="hidden" value={x.id} />
-              <input name="reason" placeholder="Reason" required />
-              <button className="ml-2 rounded border px-4 py-2">Cancel draft</button>
-            </form>
+            <ReasonActionButton
+              action={cancelInvoiceAction}
+              hidden={{ id: x.id }}
+              label="Cancel draft"
+              title="Why are you cancelling this invoice draft?"
+            />
           )}
         </Card>
       )}

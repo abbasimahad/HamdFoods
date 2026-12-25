@@ -19,6 +19,7 @@ import type {
 } from "@/modules/sales/application/sales-order-contracts";
 import { initialSalesOrderActionState, type SalesOrderAction } from "./sales-order-action-state";
 import { LineEditorControls } from "@/components/ui/line-editor-controls";
+import { FieldError, ValidatedForm } from "@/components/ui/validated-form";
 
 type DraftLine = Omit<
   SalesOrderInput["lines"][number],
@@ -127,7 +128,12 @@ export function SalesOrderForm({
     setLines((current) => current.map((line) => ({ ...line, discount1Percent: discount })));
   };
   return (
-    <form action={formAction} className="space-y-5">
+    <ValidatedForm
+      action={formAction}
+      className="space-y-5"
+      serverMessage={state.message}
+      serverOk={state.ok}
+    >
       {initial && <input name="id" type="hidden" value={initial.id} />}
       <input name="linesJson" type="hidden" value={JSON.stringify(lines)} />
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
@@ -161,6 +167,7 @@ export function SalesOrderForm({
               </option>
             ))}
           </select>
+          <FieldError name="customerId" />
         </div>
         <label className="text-sm font-medium">
           Sales warehouse
@@ -177,6 +184,7 @@ export function SalesOrderForm({
               </option>
             ))}
           </select>
+          <FieldError name="warehouseId" />
         </label>
         <Field
           label="Order date"
@@ -269,7 +277,9 @@ export function SalesOrderForm({
                       </div>
                     ) : null}
                     <select
+                      aria-label={`Line ${index + 1} finished good`}
                       className="min-h-10 w-64 rounded-lg border border-[var(--border)] bg-white px-2"
+                      data-field={`line-${index}-item`}
                       value={line.itemId}
                       onChange={(event) => chooseItem(index, event.target.value)}
                       required
@@ -405,7 +415,7 @@ export function SalesOrderForm({
         Carton, piece-rate, sequential-discount, tax, and total previews use the shared domain
         calculation. Availability is recalculated from AVAILABLE ledger stock before approval.
       </p>
-    </form>
+    </ValidatedForm>
   );
 }
 function preview(line: DraftLine, references: SalesOrderReferences) {

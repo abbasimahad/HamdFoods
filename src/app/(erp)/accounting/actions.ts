@@ -114,6 +114,7 @@ export async function createAccountingPeriodAction(
   });
   revalidatePath("/accounting");
   revalidatePath("/accounting/settings");
+  revalidatePath("/accounting/month-close");
   return { ok: true };
 }
 
@@ -259,6 +260,7 @@ export async function updateAccountingSettingsAction(
   });
   revalidatePath("/accounting");
   revalidatePath("/accounting/settings");
+  revalidatePath("/accounting/month-close");
   return {
     ok: true,
     message: `Purchase tax treatment saved as ${parsed.data.purchaseTaxTreatment.replace("_", " ").toLowerCase()}.`,
@@ -286,6 +288,7 @@ export async function setAccountingPeriodStatusAction(
       await requestAccountingPeriodReopen(parsed.data.periodId, actor.id, parsed.data.reason ?? "");
     revalidatePath("/accounting");
     revalidatePath("/accounting/settings");
+    revalidatePath("/accounting/month-close");
     revalidatePath("/accounting/reports");
     return { ok: true };
   } catch (error) {
@@ -322,6 +325,7 @@ export async function decideAccountingPeriodReopenAction(
     );
     revalidatePath("/accounting");
     revalidatePath("/accounting/settings");
+    revalidatePath("/accounting/month-close");
     revalidatePath("/accounting/reports");
     return {
       ok: true,
@@ -409,6 +413,7 @@ export async function updateAccountMappingAction(
     controlEvent: true,
   });
   revalidatePath("/accounting/settings");
+  revalidatePath("/accounting/month-close");
   return {
     ok: true,
     message: `Saved: ${parsed.data.mappingKey} → ${account.code} ${account.name}.`,
@@ -435,6 +440,7 @@ export async function setAccountingAccountActiveAction(
   await prisma.accountingAccount.update({ where: { id: account.id }, data: { active } });
   revalidatePath("/accounting/chart-of-accounts");
   revalidatePath("/accounting/settings");
+  revalidatePath("/accounting/month-close");
   return { ok: true };
 }
 
@@ -477,6 +483,7 @@ export async function createAccountingAccountAction(
     });
     revalidatePath("/accounting/chart-of-accounts");
     revalidatePath("/accounting/settings");
+    revalidatePath("/accounting/month-close");
     return { ok: true, message: `Account ${parsed.data.code} created.` };
   } catch (error) {
     return {

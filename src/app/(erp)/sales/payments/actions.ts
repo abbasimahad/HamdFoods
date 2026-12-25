@@ -104,15 +104,6 @@ export async function reverseCustomerPaymentAction(
   if (!result.ok) return { ok: false, message: result.message };
   return { ok: true, message: "Customer payment reversed." };
 }
-export async function postCustomerPaymentFormAction(form: FormData): Promise<void> {
-  await postCustomerPaymentAction({ ok: false, message: "" }, form);
-}
-export async function cancelCustomerPaymentFormAction(form: FormData): Promise<void> {
-  await cancelCustomerPaymentAction({ ok: false, message: "" }, form);
-}
-export async function reverseCustomerPaymentFormAction(form: FormData): Promise<void> {
-  await reverseCustomerPaymentAction({ ok: false, message: "" }, form);
-}
 function reversalDate(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new Error("Reversal date is invalid.");
   const date = new Date(`${value}T00:00:00.000Z`);

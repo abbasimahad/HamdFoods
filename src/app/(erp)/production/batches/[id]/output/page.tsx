@@ -381,7 +381,10 @@ export default async function ProductionOutputPage({
                   <td className="p-3">
                     {transaction.outputType === "GOOD"
                       ? `${transaction.cartons} cartons + ${transaction.loosePieces} loose / ${transaction.totalPieces} PCS`
-                      : `${transaction.normalizedQuantity} ${transaction.canonicalUnitSymbol}`}
+                      : formatMeasure(
+                          transaction.normalizedQuantity,
+                          transaction.canonicalUnitSymbol,
+                        )}
                   </td>
                   <td className="p-3">{transaction.productionLotNumber ?? "Pending"}</td>
                   <td className="p-3">

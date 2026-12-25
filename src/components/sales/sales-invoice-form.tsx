@@ -33,11 +33,17 @@ export function SalesInvoiceForm({
         cartons: line.cartons,
         loosePieces: line.loosePieces,
       })) ??
-      order?.lines.map((line) => ({
-        salesDispatchLineId: line.id,
-        cartons: "0",
-        loosePieces: "0",
-      })) ??
+      // Round-10: a new invoice starts with everything dispatched and not yet invoiced, in
+      // cartons and loose pieces; staff only change it to invoice part of a dispatch.
+      order?.lines.map((line) => {
+        const pieces = Math.max(0, Math.floor(Number(line.invoiceablePieces) || 0));
+        const pack = Math.max(1, line.piecesPerCarton);
+        return {
+          salesDispatchLineId: line.id,
+          cartons: String(Math.floor(pieces / pack)),
+          loosePieces: String(pieces % pack),
+        };
+      }) ??
       [],
   );
   const submittedLines = lines.filter((line) => line.cartons !== "0" || line.loosePieces !== "0");
@@ -130,6 +136,7 @@ export function SalesInvoiceForm({
                         }
                         onChange={(event) => change(line.id, "cartons", event.target.value)}
                       />
+                      <span className="ml-1 text-xs text-[var(--muted)]">ctn</span>
                     </td>
                     <td className="p-3">
                       <input
@@ -144,6 +151,7 @@ export function SalesInvoiceForm({
                         }
                         onChange={(event) => change(line.id, "loosePieces", event.target.value)}
                       />
+                      <span className="ml-1 text-xs text-[var(--muted)]">pcs</span>
                     </td>
                   </tr>
                 ))}

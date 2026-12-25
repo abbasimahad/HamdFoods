@@ -53,8 +53,16 @@ export function formatMeasure(
   } catch {
     return `${String(value)} ${symbol}`.trim();
   }
+  // Round-10: staff think in kg and litres, so grams and millilitres are never shown: every
+  // mass figure is in kg and every volume figure in L (up to 6 decimals for tiny amounts).
   const larger = LARGER_UNIT[symbol];
-  if (larger && amount.abs().gte(1000)) return `${formatQuantity(amount.div(1000))} ${larger}`;
+  if (larger) {
+    const converted = amount.div(1000);
+    const text = converted.abs().gte("0.001")
+      ? formatQuantity(converted)
+      : converted.toDecimalPlaces(6).toFixed();
+    return `${text} ${larger}`;
+  }
   return `${formatQuantity(amount)} ${symbol}`.trim();
 }
 

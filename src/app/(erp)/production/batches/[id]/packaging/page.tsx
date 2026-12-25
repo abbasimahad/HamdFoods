@@ -279,11 +279,7 @@ export default async function BatchPackagingPage({
 }
 
 function Q({ value, unit }: { value: string; unit: string }) {
-  return (
-    <td className="p-3">
-      {value} {unit}
-    </td>
-  );
+  return <td className="p-3">{formatMeasure(value, unit)}</td>;
 }
 function Variance({
   value,

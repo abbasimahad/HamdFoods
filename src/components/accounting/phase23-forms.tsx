@@ -11,6 +11,7 @@ import {
 } from "@/components/accounting/account-lines-editor";
 import { FormActions } from "@/components/ui/form-actions";
 import { ActionFeedback } from "@/components/ui/action-feedback";
+import { ReasonActionButton } from "@/components/ui/reason-action-button";
 import {
   createTreasuryAccountAction,
   allocateSupplierPaymentAction,
@@ -196,21 +197,17 @@ export function CancelDocumentForm({
       : type === "expense"
         ? cancelExpenseVoucherAction
         : cancelTreasuryTransferAction;
-  const [state, action, pending] = useActionState(actionFn, undefined);
   return (
-    <form action={action} className="mt-2 flex flex-wrap gap-2">
-      <input name="id" type="hidden" value={id} />
-      <input
-        className="rounded border px-2 py-1 text-sm"
-        name="reason"
-        placeholder="Cancellation reason"
-        required
+    <div className="mt-2">
+      <ReasonActionButton
+        action={actionFn}
+        className="rounded border px-3 py-1 text-sm"
+        confirmLabel="Cancel draft"
+        hidden={{ id }}
+        label="Cancel draft"
+        title="Why are you cancelling this draft?"
       />
-      <button className="rounded border px-3 py-1 text-sm" disabled={pending}>
-        Cancel draft
-      </button>
-      {state && !state.ok ? <span className="text-xs text-red-700">{state.message}</span> : null}
-    </form>
+    </div>
   );
 }
 export function SupplierPaymentAllocationForm({

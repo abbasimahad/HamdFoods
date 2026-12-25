@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { ActionFeedback } from "@/components/ui/action-feedback";
 import { FormActions } from "@/components/ui/form-actions";
+import { FieldError, ValidatedForm } from "@/components/ui/validated-form";
 
 import type { SupplierRecord } from "@/modules/purchasing/application/contracts";
 
@@ -17,24 +18,42 @@ export function SupplierForm({
 }) {
   const [state, formAction, pending] = useActionState(action, initialPurchasingActionState);
   return (
-    <form action={formAction} className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+    <ValidatedForm
+      action={formAction}
+      className="grid gap-3 md:grid-cols-2 xl:grid-cols-3"
+      serverMessage={state.message}
+      serverOk={state.ok}
+    >
       {initial && <input name="id" type="hidden" value={initial.id} />}
-      <Field name="code" label="Supplier code" defaultValue={initial?.code} required />
-      <Field name="name" label="Business name" defaultValue={initial?.name} required />
+      <Field
+        name="code"
+        label="Supplier code"
+        defaultValue={initial?.code}
+        minLength={2}
+        required
+      />
+      <Field
+        name="name"
+        label="Business name"
+        defaultValue={initial?.name}
+        minLength={2}
+        required
+      />
       <Field
         name="contactPerson"
         label="Contact person"
         defaultValue={initial?.contactPerson}
+        minLength={2}
         required
       />
-      <Field name="phone" label="Phone" defaultValue={initial?.phone} required />
+      <Field name="phone" label="Phone" defaultValue={initial?.phone} minLength={5} required />
       <Field
         name="secondaryPhone"
         label="Secondary phone"
         defaultValue={initial?.secondaryPhone ?? ""}
       />
       <Field name="email" label="Email" type="email" defaultValue={initial?.email ?? ""} />
-      <Field name="city" label="City" defaultValue={initial?.city} required />
+      <Field name="city" label="City" defaultValue={initial?.city} minLength={2} required />
       <Field
         name="taxRegistrationNo"
         label="Tax / registration no."
@@ -51,9 +70,11 @@ export function SupplierForm({
         <textarea
           className="mt-1 min-h-20 w-full rounded-lg border border-[var(--border)] px-3 py-2"
           defaultValue={initial?.address}
+          minLength={5}
           name="address"
           required
         />
+        <FieldError name="address" />
       </label>
       <label className="text-sm font-medium md:col-span-2 xl:col-span-3">
         Notes
@@ -75,7 +96,7 @@ export function SupplierForm({
         message={state.message}
         ok={state.ok}
       />
-    </form>
+    </ValidatedForm>
   );
 }
 
@@ -85,12 +106,14 @@ function Field({
   defaultValue,
   type = "text",
   required = false,
+  minLength,
 }: {
   name: string;
   label: string;
   defaultValue?: string | undefined;
   type?: string;
   required?: boolean;
+  minLength?: number;
 }) {
   return (
     <label className="text-sm font-medium">
@@ -102,7 +125,9 @@ function Field({
         required={required}
         type={type}
         min={type === "number" ? 0 : undefined}
+        minLength={minLength}
       />
+      <FieldError name={name} />
     </label>
   );
 }

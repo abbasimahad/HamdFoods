@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { RecipeForm } from "@/components/production/recipe-form";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
@@ -28,7 +29,10 @@ export default async function NewRecipePage() {
         description="Create a versioned DRAFT formulation and Packaging BOM without changing inventory."
       />
       <Card className="p-5">
+        {/* Round-10: a fresh key on every visit so a new recipe never starts with the rows of the
+            last one (the browser can restore the previous form instance). */}
         <RecipeForm
+          key={randomUUID()}
           action={saveRecipeAction}
           items={items}
           quickCreateReferences={

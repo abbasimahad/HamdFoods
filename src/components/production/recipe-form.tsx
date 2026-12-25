@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { UNIT_DIMENSION_LABELS } from "@/modules/master-data/domain/master-data";
+import { defaultUnitId, unitLabel } from "@/components/ui/unit-label";
 import { QuickCreateDialog } from "@/components/quick-create/quick-create-dialog";
 import type { QuickCreateReferences } from "@/components/quick-create/quick-create-fields";
 import type { QuickCreateOption } from "@/modules/workflow-ux/application/quick-create-contracts";
@@ -88,6 +88,11 @@ export function RecipeForm({
     })) ?? [],
   );
   const [finishedGoodId, setFinishedGoodId] = useState(initial?.finishedGoodId ?? "");
+  // Round-10: choosing a material fills in its own unit (pcs for labels and cartons).
+  const unitFor = (itemId: string) => {
+    const item = items.find((candidate) => candidate.id === itemId);
+    return item ? defaultUnitId(units, item.stockUnitDimension, item.stockUnitId) : "";
+  };
   const finishedGoods = items.filter((item) => item.itemType === "FINISHED_GOOD");
   const rawMaterials = items.filter((item) => item.itemType === "RAW_MATERIAL");
   const packagingMaterials = items.filter((item) => item.itemType === "PACKAGING_MATERIAL");
@@ -164,7 +169,7 @@ export function RecipeForm({
           defaultValue={initial?.standardBatchUnitId ?? ""}
           options={units.map((unit) => ({
             value: unit.id,
-            label: `${unit.code} (${UNIT_DIMENSION_LABELS[unit.dimension]})`,
+            label: unitLabel(unit),
           }))}
         />
         <Field
@@ -180,7 +185,7 @@ export function RecipeForm({
           defaultValue={initial?.expectedOutputUnitId ?? ""}
           options={units.map((unit) => ({
             value: unit.id,
-            label: `${unit.code} (${UNIT_DIMENSION_LABELS[unit.dimension]})`,
+            label: unitLabel(unit),
           }))}
         />
         <label className="text-sm font-medium md:col-span-2 xl:col-span-4">
@@ -215,7 +220,10 @@ export function RecipeForm({
                       label="Material"
                       onCreated={(option) => {
                         setRawMaterialOptions((current) => appendOption(current, option));
-                        update(setIngredients, index, { itemId: option.value, unitId: "" });
+                        update(setIngredients, index, {
+                          itemId: option.value,
+                          unitId: unitFor(option.value),
+                        });
                       }}
                       references={quickCreateReferences.material}
                     />
@@ -223,7 +231,9 @@ export function RecipeForm({
                 ) : null}
                 <SelectControl
                   value={line.itemId}
-                  onChange={(value) => update(setIngredients, index, { itemId: value, unitId: "" })}
+                  onChange={(value) =>
+                    update(setIngredients, index, { itemId: value, unitId: unitFor(value) })
+                  }
                   options={rawMaterialOptions}
                 />
               </td>
@@ -235,7 +245,7 @@ export function RecipeForm({
               <SelectCell
                 value={line.unitId}
                 onChange={(value) => update(setIngredients, index, { unitId: value })}
-                options={compatible.map((unit) => ({ value: unit.id, label: unit.code }))}
+                options={compatible.map((unit) => ({ value: unit.id, label: unitLabel(unit) }))}
               />
               <InputCell
                 value={line.allowancePercent}
@@ -286,7 +296,10 @@ export function RecipeForm({
                       label="Packaging"
                       onCreated={(option) => {
                         setPackagingOptions((current) => appendOption(current, option));
-                        update(setPackagingLines, index, { itemId: option.value, unitId: "" });
+                        update(setPackagingLines, index, {
+                          itemId: option.value,
+                          unitId: unitFor(option.value),
+                        });
                       }}
                       references={quickCreateReferences.packaging}
                     />
@@ -295,7 +308,7 @@ export function RecipeForm({
                 <SelectControl
                   value={line.itemId}
                   onChange={(value) =>
-                    update(setPackagingLines, index, { itemId: value, unitId: "" })
+                    update(setPackagingLines, index, { itemId: value, unitId: unitFor(value) })
                   }
                   options={packagingOptions}
                 />
@@ -320,7 +333,7 @@ export function RecipeForm({
               <SelectCell
                 value={line.unitId}
                 onChange={(value) => update(setPackagingLines, index, { unitId: value })}
-                options={compatible.map((unit) => ({ value: unit.id, label: unit.code }))}
+                options={compatible.map((unit) => ({ value: unit.id, label: unitLabel(unit) }))}
               />
               <InputCell
                 value={line.allowancePercent}

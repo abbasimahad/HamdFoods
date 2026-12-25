@@ -35,9 +35,11 @@ describe("formatMeasure (UX-16)", () => {
     expect(formatMeasure("-2500", "g")).toBe("-2.5 kg");
   });
 
-  it("keeps small amounts, pieces and other units in their own unit, grouped", () => {
-    expect(formatMeasure("500", "g")).toBe("500 g");
-    expect(formatMeasure("0.3105", "g")).toBe("0.311 g");
+  it("never shows grams or millilitres; pieces and other units keep their own unit", () => {
+    expect(formatMeasure("500", "g")).toBe("0.5 kg");
+    expect(formatMeasure("354000", "g")).toBe("354 kg");
+    expect(formatMeasure("0.3105", "g")).toBe("0.000311 kg");
+    expect(formatMeasure("250", "ml")).toBe("0.25 L");
     expect(formatMeasure("12000", "pcs")).toBe("12,000 pcs");
     expect(formatMeasure("2500", "kg")).toBe("2,500 kg");
     expect(formatMeasure(null, "g")).toBe("—");

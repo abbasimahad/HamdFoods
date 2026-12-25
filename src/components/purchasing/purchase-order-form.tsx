@@ -1,5 +1,6 @@
 "use client";
 
+import { defaultUnitId, unitLabel } from "@/components/ui/unit-label";
 import Decimal from "decimal.js";
 import { useActionState, useMemo, useState } from "react";
 
@@ -76,7 +77,19 @@ export function PurchaseOrderForm({
     setLines((current) =>
       current.map((line, position) =>
         position === index
-          ? { ...line, [field]: value, ...(field === "itemId" ? { unitId: "" } : {}) }
+          ? {
+              ...line,
+              [field]: value,
+              // Round-10: a chosen item starts in its everyday unit (kg, L or pcs).
+              ...(field === "itemId"
+                ? {
+                    unitId: defaultUnitId(
+                      units,
+                      items.find((candidate) => candidate.id === value)?.stockUnitDimension,
+                    ),
+                  }
+                : {}),
+            }
           : line,
       ),
     );
@@ -200,7 +213,7 @@ export function PurchaseOrderForm({
                       <option value="">Unit</option>
                       {compatibleUnits.map((unit) => (
                         <option key={unit.id} value={unit.id}>
-                          {unit.code}
+                          {unitLabel(unit)}
                         </option>
                       ))}
                     </select>

@@ -58,6 +58,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Par
     ...(valueMode
       ? []
       : [
+          { key: "damagedReturns", label: "Damaged returns", format: "qty" } as ReportColumn,
           { key: "notSaleable", label: "Not saleable", format: "qty" } as ReportColumn,
           { key: "unitCost", label: "Unit cost", format: "money" } as ReportColumn,
         ]),
@@ -130,6 +131,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Par
             opening: row.opening,
             ...row.columns,
             closing: row.closing,
+            damagedReturns: row.damagedReturns === "0" ? "" : row.damagedReturns,
             notSaleable: row.notSaleable === "0" ? "" : row.notSaleable,
             unitCost: row.unitCost,
             closingValue: row.closingValue,
@@ -158,7 +160,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Par
     });
   return (
     <ReportPage
-      description="Opening, purchases, production, consumption, sales, returns, damage and closing stock for the period, grouped by product group. Quantities are in kg, litres or pieces; switch to values to see every column in rupees. Click a product for its stock ledger."
+      description="Opening, purchases, production, consumption, sales, returns, damage and closing stock for the period, grouped by product group. Quantities are in kg, litres or pieces; switch to values to see every column in rupees. Damaged returns are returned pieces inspected as damaged in the period; they are already in sales returns and closing stock, held aside as not saleable. Click a product for its stock ledger."
       filters={[
         { kind: "date", name: "from", label: "Starting date", value: from },
         { kind: "date", name: "to", label: "Ending date", value: to },

@@ -1,5 +1,5 @@
 import { formatFactoryDateTime } from "@/components/ui/format-datetime";
-import { formatQuantity } from "@/components/ui/format-money";
+import { formatMeasure, formatQuantity } from "@/components/ui/format-money";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
@@ -27,7 +27,10 @@ export default async function ItemValuationHistoryPage({
       <Card className="mb-5 grid gap-4 p-5 md:grid-cols-4">
         <Info
           label="Canonical quantity"
-          value={`${formatQuantity(record.summary.canonicalQuantity)} ${record.summary.canonicalUnitSymbol}`}
+          value={formatMeasure(
+            record.summary.canonicalQuantity,
+            record.summary.canonicalUnitSymbol,
+          )}
         />
         <Info label="Moving average" value={formatCost(record.summary.averageUnitCost, 6)} />
         <Info label="Inventory value" value={formatCost(record.summary.inventoryValue)} />

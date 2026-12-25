@@ -43,9 +43,3 @@ export async function cancelInvoiceAction(_: { ok: boolean; message: string }, f
   if (r.ok) refresh(id);
   return { ok: r.ok, message: r.ok ? "Draft cancelled." : r.message };
 }
-export async function postInvoiceFormAction(form: FormData): Promise<void> {
-  await postInvoiceAction({ ok: false, message: "" }, form);
-}
-export async function cancelInvoiceFormAction(form: FormData): Promise<void> {
-  await cancelInvoiceAction({ ok: false, message: "" }, form);
-}

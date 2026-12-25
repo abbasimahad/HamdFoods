@@ -280,11 +280,7 @@ export default async function BatchMaterialsPage({
 }
 
 function Quantity({ value, symbol }: { value: string; symbol: string }) {
-  return (
-    <td className="p-3">
-      {value} {symbol}
-    </td>
-  );
+  return <td className="p-3">{formatMeasure(value, symbol)}</td>;
 }
 function tab(active: boolean) {
   return `rounded-lg border px-4 py-2 text-sm font-semibold ${active ? "bg-[var(--accent)] text-white" : ""}`;
