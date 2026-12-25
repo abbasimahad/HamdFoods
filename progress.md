@@ -227,3 +227,4 @@ Make it simpler (2026-12-26, branch `feat/simplify`), the improvement list from 
 - S14 receive and bill together: tick "the supplier's bill came with the goods" when posting a receipt from a trusted supplier, or use "Enter the supplier bill" on a checked receipt; the bill is matched at the order rate and tax and posted.
 - S15 Accounting -> Import Opening Balances: customer and supplier balances and opening stock from an A.S.I CSV export (or pasted rows). Check first; nothing posts while any row has a problem, and a row already imported is never posted twice.
 - Workflow inventory: 65 sidebar entries, all `COMPLETE` (Close Month, Sell Now, Import Opening Balances added).
+- Gate (2026-12-26): prettier, eslint, prisma validate, 575 unit / 2 skips, tsc, production build, integration 98 / 1 skip, all 27 E2E spec files (batched; runtime-stability updated for the S2 "Save" button name).
