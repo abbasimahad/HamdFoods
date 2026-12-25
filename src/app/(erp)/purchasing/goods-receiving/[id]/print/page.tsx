@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import { formatMeasure } from "@/components/ui/format-money";
 import { formatFactoryDate, formatFactoryDateTime } from "@/components/ui/format-datetime";
 import { notFound } from "next/navigation";
@@ -40,7 +41,7 @@ export default async function PrintGoodsReceiptPage({
         <div className="text-right">
           <strong className="text-xl">{receipt.number}</strong>
           <p>{formatFactoryDateTime(receipt.receiptDate)}</p>
-          <p>{receipt.status.replaceAll("_", " ")}</p>
+          <p>{plainWords(receipt.status)}</p>
         </div>
       </header>
       <section className="mb-6 grid grid-cols-2 gap-8 text-sm">

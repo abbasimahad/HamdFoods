@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import { formatMeasure } from "@/components/ui/format-money";
 import { formatFactoryDate, formatFactoryDateTime } from "@/components/ui/format-datetime";
 import { notFound } from "next/navigation";
@@ -40,7 +41,7 @@ export default async function PrintPurchaseReturnPage({
         <div className="text-right">
           <strong className="text-xl">{record.number}</strong>
           <p>{formatFactoryDate(record.returnDate)}</p>
-          <p>{record.status.replaceAll("_", " ")}</p>
+          <p>{plainWords(record.status)}</p>
         </div>
       </header>
       <section className="mb-6 grid grid-cols-2 gap-8 text-sm">
@@ -88,7 +89,7 @@ export default async function PrintPurchaseReturnPage({
               <td className="border p-2">
                 {formatMeasure(line.enteredQuantity, line.enteredUnitSymbol)}
               </td>
-              <td className="border p-2">{line.reason.replaceAll("_", " ")}</td>
+              <td className="border p-2">{plainWords(line.reason)}</td>
               <td className="border p-2">{line.replacementExpected ? "Yes" : "No"}</td>
             </tr>
           ))}

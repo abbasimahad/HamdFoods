@@ -39,7 +39,6 @@ export function SearchableSelect({
     setQuery(option.label);
     setOpen(false);
     setActiveIndex(-1);
-    inputRef.current?.focus();
   }
 
   return (
@@ -55,6 +54,7 @@ export function SearchableSelect({
         aria-expanded={open}
         aria-required={required}
         autoComplete="off"
+        data-field={name}
         className="mt-1 min-h-11 w-full rounded-lg border border-[var(--control-border)] bg-white px-3"
         disabled={disabled}
         id={`${id}-input`}
@@ -83,10 +83,16 @@ export function SearchableSelect({
             event.preventDefault();
             setOpen(true);
             setActiveIndex((current) => nextActiveOptionIndex(current, direction, filtered.length));
-          } else if (event.key === "Enter" && open && activeIndex >= 0) {
+          } else if (event.key === "Enter" && open) {
+            // Round-10: type the A.S.I code (167, 10091) and press Enter, like FoxPro: the exact
+            // code (or the only match) is chosen and the cursor moves on to the next box.
             event.preventDefault();
-            const option = filtered[activeIndex];
-            if (option) choose(option);
+            const option =
+              activeIndex >= 0 ? filtered[activeIndex] : exactCodeMatch(filtered, query);
+            if (option) {
+              choose(option);
+              focusNextControl(inputRef.current);
+            }
           } else if (event.key === "Escape") {
             event.preventDefault();
             setOpen(false);
@@ -140,4 +146,28 @@ export function SearchableSelect({
       ) : null}
     </div>
   );
+}
+
+/** The option whose code is exactly what was typed, or the only option left. */
+function exactCodeMatch(options: readonly SelectOption[], query: string) {
+  const typed = query.trim().toLocaleLowerCase();
+  if (!typed) return undefined;
+  const code = (option: SelectOption) =>
+    (option.code ?? option.label.split(/\s+[·—-]\s+|\s+/)[0] ?? "").toLocaleLowerCase();
+  return (
+    options.find((option) => code(option) === typed) ??
+    (options.length === 1 ? options[0] : undefined)
+  );
+}
+
+/** Moves the cursor to the next box of the form, as Enter did in the old software. */
+export function focusNextControl(from: HTMLElement | null) {
+  const form = from?.closest("form");
+  if (!form || !from) return;
+  const controls = Array.from(
+    form.querySelectorAll<HTMLElement>(
+      "input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled]), button[type=submit]",
+    ),
+  ).filter((element) => element.offsetParent !== null);
+  controls[controls.indexOf(from) + 1]?.focus();
 }

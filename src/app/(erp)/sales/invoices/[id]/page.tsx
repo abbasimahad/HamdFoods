@@ -111,9 +111,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           {canPost ? (
             <ResultForm action={postInvoiceAction}>
               <input name="id" type="hidden" value={x.id} />
-              <button className="rounded bg-[var(--accent)] px-4 py-2 text-white">
-                Post invoice
-              </button>
+              <button className="rounded bg-[var(--accent)] px-4 py-2 text-white">Post</button>
             </ResultForm>
           ) : (
             <p className="text-sm text-[var(--muted)]">

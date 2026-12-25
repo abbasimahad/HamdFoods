@@ -242,3 +242,8 @@ function unitRule(unit: QuantityUnit): SupportedUnitRule {
 function normalizedCode(code: string) {
   return code.trim().toUpperCase();
 }
+
+/** How many canonical units (g, ml, pcs) one of this unit holds; null when unsupported. */
+export function factorToCanonical(code: string): string | null {
+  return SUPPORTED_UNIT_RULES[normalizedCode(code)]?.factorToCanonical ?? null;
+}

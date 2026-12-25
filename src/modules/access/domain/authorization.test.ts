@@ -28,6 +28,7 @@ const expectedPermissions = [
   "accounting.view",
   "accounting.manage",
   "accounting_periods.reopen_approve",
+  "manual_journals.manage",
   "reports.view",
   "users.view",
   "users.manage",

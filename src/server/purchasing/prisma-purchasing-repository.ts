@@ -108,6 +108,7 @@ export class PrismaPurchasingRepository implements PurchasingRepository {
         city: input.city,
         taxRegistrationNo: input.taxRegistrationNo,
         paymentTermsDays: input.paymentTermsDays,
+        acceptOnReceipt: input.acceptOnReceipt,
         notes: input.notes,
       };
       return input.id

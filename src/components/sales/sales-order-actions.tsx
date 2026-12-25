@@ -39,7 +39,7 @@ export function ApproveSalesOrderForm({
           className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
           disabled={pending}
         >
-          Approve & reserve stock
+          Approve
         </button>
         {state.message && (
           <span className="text-sm" role="status">

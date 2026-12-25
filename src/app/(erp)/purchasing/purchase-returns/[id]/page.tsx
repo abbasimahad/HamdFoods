@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import { formatMeasure } from "@/components/ui/format-money";
 import { formatFactoryDate, formatFactoryDateTime } from "@/components/ui/format-datetime";
 import Link from "next/link";
@@ -27,7 +28,7 @@ export default async function PurchaseReturnDetailPage({
     <ResponsiveContainer>
       <PageHeader
         title={record.number}
-        description={`${record.status.replaceAll("_", " ")} physical supplier return`}
+        description={`${plainWords(record.status)} physical supplier return`}
       />
       <div className="mb-4 flex flex-wrap gap-2">
         <Link
@@ -94,14 +95,14 @@ export default async function PurchaseReturnDetailPage({
                     <span className="block text-xs">{line.itemName}</span>
                   </td>
                   <td className="p-3">{line.supplierLotNumber ?? "Internal lot"}</td>
-                  <td className="p-3">{line.source.replaceAll("_", " ")}</td>
+                  <td className="p-3">{plainWords(line.source)}</td>
                   <td className="p-3">
                     {formatMeasure(line.enteredQuantity, line.enteredUnitSymbol)}
                     <span className="block text-xs">
                       {formatMeasure(line.normalizedQuantity, line.canonicalUnitSymbol)}
                     </span>
                   </td>
-                  <td className="p-3">{line.reason.replaceAll("_", " ")}</td>
+                  <td className="p-3">{plainWords(line.reason)}</td>
                   <td className="p-3">{line.replacementExpected ? "Yes" : "No"}</td>
                   <td className="p-3">
                     {formatMeasure(line.replacementReceivedQuantity, line.canonicalUnitSymbol)}
@@ -128,7 +129,7 @@ export default async function PurchaseReturnDetailPage({
                 href={`/purchasing/goods-receiving/${receipt.id}`}
                 key={receipt.id}
               >
-                {receipt.number} - {receipt.status.replaceAll("_", " ")}
+                {receipt.number} - {plainWords(receipt.status)}
               </Link>
             ))}
           </div>

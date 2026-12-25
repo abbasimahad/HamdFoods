@@ -4,6 +4,7 @@ import Decimal from "decimal.js";
 import type { AccountingMappingKey } from "@/generated/prisma/client";
 import { counterpartyAdvances } from "@/server/accounting/financial-reporting";
 import { prisma } from "@/server/db/prisma";
+import { receiptsVsVouchers, recentReceiptRange } from "@/server/reports/audit-reports";
 import { todayInFactoryTimeZone } from "@/server/shared/factory-local-time";
 
 /**
@@ -379,4 +380,118 @@ export async function recentActivity(limit = 8) {
     orderBy: { occurredAt: "desc" },
     take: limit,
   });
+}
+
+export type TodayEntry = {
+  label: string;
+  value: string;
+  detail: string;
+  href: string;
+  attention: boolean;
+  /** The value is an amount of money (formatted by the page). */
+  money?: boolean;
+};
+
+/**
+ * Simplify S10: the short "Today" list on the home screen. The few things a small factory
+ * checks every morning, each linking to the screen that fixes it. Sections the user may not
+ * see are skipped.
+ */
+export async function todayList(permissions: {
+  sales: boolean;
+  accounting: boolean;
+  inventory: boolean;
+}) {
+  const entries: TodayEntry[] = [];
+  const [notInvoiced, receiptRange, cashInHand, outOfStock, drafts] = await Promise.all([
+    permissions.sales
+      ? prisma.salesDispatch.count({
+          where: {
+            status: { in: ["POSTED", "DELIVERED"] },
+            invoiceLines: { none: { salesInvoice: { status: { not: "CANCELLED" } } } },
+          },
+        })
+      : null,
+    permissions.sales || permissions.accounting ? recentReceiptRange() : null,
+    permissions.accounting ? cashInHandBalance() : null,
+    permissions.inventory ? outOfStockCount() : null,
+    permissions.sales || permissions.accounting
+      ? Promise.all([
+          prisma.salesInvoice.count({ where: { status: "DRAFT" } }),
+          prisma.customerPayment.count({ where: { status: "DRAFT" } }),
+          prisma.expenseVoucher.count({ where: { status: "DRAFT" } }),
+          prisma.supplierPayment.count({ where: { status: "DRAFT" } }),
+          prisma.treasuryTransfer.count({ where: { status: "DRAFT" } }),
+        ]).then((counts) => counts.reduce((total, count) => total + count, 0))
+      : null,
+  ]);
+  if (notInvoiced !== null)
+    entries.push({
+      label: "Gate passes not invoiced",
+      value: String(notInvoiced),
+      detail: notInvoiced ? "Goods went out without a bill" : "Every dispatch has a bill",
+      href: "/reports/gate-pass-vs-invoices",
+      attention: notInvoiced > 0,
+    });
+  if (receiptRange) {
+    const audit = await receiptsVsVouchers(receiptRange.from, receiptRange.to);
+    const missing = audit.rows.filter((row) => row.status === "MISSING").length;
+    const duplicate = audit.rows.filter((row) => row.status === "DUPLICATE").length;
+    entries.push({
+      label: "Missing receipt numbers",
+      value: String(missing),
+      detail: `Receipt book ${receiptRange.from}–${receiptRange.to}${duplicate ? ` · ${duplicate} used twice` : ""}`,
+      href: `/reports/receipts-vs-vouchers?from=${receiptRange.from}&to=${receiptRange.to}`,
+      attention: missing > 0 || duplicate > 0,
+    });
+  }
+  if (cashInHand !== null)
+    entries.push({
+      label: "Cash in hand",
+      value: cashInHand.toFixed(2),
+      detail: "Cash and petty cash accounts",
+      href: "/accounting/cash-bank-accounts",
+      attention: cashInHand.lt(0),
+      money: true,
+    });
+  if (outOfStock !== null)
+    entries.push({
+      label: "Items out of stock",
+      value: String(outOfStock),
+      detail: outOfStock ? "Order or make more" : "Everything in stock",
+      href: "/inventory/stock-overview",
+      attention: outOfStock > 0,
+    });
+  if (drafts !== null)
+    entries.push({
+      label: "Drafts not posted",
+      value: String(drafts),
+      detail: "Invoices, receipts, expenses, payments and transfers",
+      href: "/accounting/month-close",
+      attention: drafts > 0,
+    });
+  return entries;
+}
+
+async function cashInHandBalance() {
+  const treasuries = await prisma.treasuryAccount.findMany({
+    where: { active: true, accountType: { in: ["CASH", "PETTY_CASH"] } },
+    select: { glAccountId: true },
+  });
+  const ids = new Set(treasuries.map((treasury) => treasury.glAccountId));
+  const defaults = await mappedAccountIds(["DEFAULT_CASH"]);
+  for (const id of defaults.values()) ids.add(id);
+  return ledgerBalance([...ids]);
+}
+
+async function outOfStockCount() {
+  const balances = await prisma.inventoryMovement.groupBy({
+    by: ["itemId"],
+    where: { status: "AVAILABLE" },
+    _sum: { quantity: true },
+  });
+  const ids = balances
+    .filter((row) => new Decimal(row._sum.quantity?.toString() ?? "0").lte(0))
+    .map((row) => row.itemId);
+  return ids.length ? prisma.item.count({ where: { id: { in: ids }, active: true } }) : 0;
 }

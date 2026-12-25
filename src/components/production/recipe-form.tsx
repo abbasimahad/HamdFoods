@@ -1,5 +1,6 @@
 "use client";
 
+import { plainWords } from "@/components/ui/plain-words";
 import { useActionState, useState } from "react";
 import { defaultUnitId, unitLabel } from "@/components/ui/unit-label";
 import { QuickCreateDialog } from "@/components/quick-create/quick-create-dialog";
@@ -322,7 +323,7 @@ export function RecipeForm({
                 }
                 options={PACKAGING_USAGE_BASES.map((basis) => ({
                   value: basis,
-                  label: basis.replaceAll("_", " "),
+                  label: plainWords(basis),
                 }))}
               />
               <InputCell

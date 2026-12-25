@@ -92,3 +92,40 @@ function SimpleLifecycleForm({ id, action, label }: { id: string; action: Action
     </form>
   );
 }
+
+/** Simplify S12: does plan, release, issue, use, output, complete and cost in one go. */
+export function RunBatchAsPerRecipeForm({ id, action }: { id: string; action: Action }) {
+  const [state, formAction, pending] = useActionState(action, initialProductionActionState);
+  return (
+    <form
+      action={formAction}
+      className="space-y-2 rounded-lg border border-[var(--accent)] p-4"
+      onSubmit={(event) => {
+        if (
+          !window.confirm(
+            "Run this batch exactly as per the recipe? Raw materials and packaging are taken from the oldest stock and the planned output is added to stock today.",
+          )
+        )
+          event.preventDefault();
+      }}
+    >
+      <input name="id" type="hidden" value={id} />
+      <button
+        className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+        disabled={pending}
+      >
+        {pending ? "Running batch..." : "Run batch as per recipe"}
+      </button>
+      <p className="text-xs text-[var(--muted)]">
+        One click: takes the recipe quantities from the oldest stock, adds the planned cartons and
+        pieces to stock with today&apos;s date, completes the batch and works out its cost. Use the
+        step-by-step screens instead if the batch did not go exactly to plan.
+      </p>
+      {state.message && (
+        <p className="text-sm" role="status">
+          {state.message}
+        </p>
+      )}
+    </form>
+  );
+}

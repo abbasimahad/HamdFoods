@@ -9,6 +9,7 @@ export const DEFAULT_ROLE_CODES = [
   "QUALITY_CONTROL",
   "SALES",
   "ACCOUNTS",
+  "OWNER",
   "VIEWER",
 ] as const;
 export type DefaultRoleCode = (typeof DEFAULT_ROLE_CODES)[number];
@@ -22,6 +23,7 @@ export const DEFAULT_ROLE_NAMES: Readonly<Record<DefaultRoleCode, string>> = {
   QUALITY_CONTROL: "Quality Control",
   SALES: "Sales",
   ACCOUNTS: "Accounts",
+  OWNER: "Owner",
   VIEWER: "Viewer",
 };
 
@@ -81,6 +83,24 @@ export const DEFAULT_ROLE_PERMISSIONS: Readonly<
     "purchase_orders.approve",
     "purchase_invoices.manage",
     "inventory.view",
+  ],
+  // Round-10 ready role: the owner sees every area and report, gives the approvals (orders over
+  // credit, purchase orders, reopening a closed month) and reads the audit log, but does not
+  // enter day-to-day documents or manage users.
+  OWNER: [
+    "dashboard.view",
+    "inventory.view",
+    "purchasing.view",
+    "purchase_orders.approve",
+    "production.view",
+    "sales.view",
+    "sales.approve",
+    "sales.credit_override",
+    "accounting.view",
+    "accounting_periods.reopen_approve",
+    "reports.view",
+    "users.view",
+    "audit.view",
   ],
   VIEWER: [
     "dashboard.view",

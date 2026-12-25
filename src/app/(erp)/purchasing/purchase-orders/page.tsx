@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import { formatFactoryDate } from "@/components/ui/format-datetime";
 import Link from "next/link";
 import { PageHeader } from "@/components/layout/page-header";
@@ -92,7 +93,7 @@ export default async function PurchaseOrdersPage({
             <option value="">All statuses</option>
             {PURCHASE_ORDER_STATUSES.map((status) => (
               <option key={status} value={status}>
-                {status.replaceAll("_", " ")}
+                {plainWords(status)}
               </option>
             ))}
           </select>
@@ -144,7 +145,7 @@ export default async function PurchaseOrdersPage({
                   <td className="p-4">{formatFactoryDate(order.orderDate)}</td>
                   <td className="p-4">{order.supplierName}</td>
                   <td className="p-4">{formatFactoryDate(order.expectedDeliveryDate) ?? "-"}</td>
-                  <td className="p-4">{order.status.replaceAll("_", " ")}</td>
+                  <td className="p-4">{plainWords(order.status)}</td>
                   <td className="p-4 font-semibold">{formatMoney(order.grandTotal)}</td>
                   <td className="p-4">{order.createdByName}</td>
                   <td className="p-4">{order.approvedByName ?? "Pending"}</td>

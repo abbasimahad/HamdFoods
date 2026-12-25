@@ -1,11 +1,17 @@
 "use client";
-import { useActionState } from "react";
+import { useRouter } from "next/navigation";
+import { useActionState, useEffect } from "react";
 import {
   initialSalesDispatchActionState,
   type SalesDispatchAction,
 } from "./sales-dispatch-action-state";
 export function PostSalesDispatchForm({ action, id }: { action: SalesDispatchAction; id: string }) {
   const [state, formAction, pending] = useActionState(action, initialSalesDispatchActionState);
+  const router = useRouter();
+  // Round-10: the gate pass (delivery note) print opens by itself once the dispatch is posted.
+  useEffect(() => {
+    if (state.ok) router.push(`/sales/dispatches/${id}/print?auto=1`);
+  }, [state.ok, router, id]);
   return (
     <form action={formAction} className="flex flex-wrap items-center gap-3">
       <input name="id" type="hidden" value={id} />
@@ -13,7 +19,7 @@ export function PostSalesDispatchForm({ action, id }: { action: SalesDispatchAct
         className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
         disabled={pending}
       >
-        Post dispatch
+        Post
       </button>
       {state.message && (
         <span className="text-sm" role="status">

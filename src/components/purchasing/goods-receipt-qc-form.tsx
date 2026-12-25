@@ -1,4 +1,5 @@
 "use client";
+import { plainWords } from "@/components/ui/plain-words";
 import Decimal from "decimal.js";
 import { formatQuantity } from "@/components/ui/format-money";
 import { useActionState, useState } from "react";
@@ -108,7 +109,7 @@ export function GoodsReceiptQcForm({
                     <option value="">No rejection</option>
                     {QC_REJECTION_REASONS.map((reason) => (
                       <option key={reason} value={reason}>
-                        {reason.replaceAll("_", " ")}
+                        {plainWords(reason)}
                       </option>
                     ))}
                   </select>

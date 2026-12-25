@@ -1,7 +1,5 @@
 import type { ReactNode } from "react";
 
-import { StatusBadge } from "@/components/ui/status-badge";
-
 export function PageHeader({
   title,
   description,
@@ -26,10 +24,7 @@ export function PageHeader({
           {description}
         </p>
       </div>
-      <div className="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">
-        <StatusBadge tone="info">Server-authoritative</StatusBadge>
-        {actions}
-      </div>
+      <div className="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">{actions}</div>
     </header>
   );
 }

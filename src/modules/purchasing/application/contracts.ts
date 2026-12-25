@@ -15,6 +15,8 @@ export type SupplierRecord = {
   city: string;
   taxRegistrationNo: string | null;
   paymentTermsDays: number | null;
+  /** Round-10: receipts from this trusted supplier are accepted in full on posting. */
+  acceptOnReceipt: boolean;
   notes: string | null;
   active: boolean;
   createdAt: Date;

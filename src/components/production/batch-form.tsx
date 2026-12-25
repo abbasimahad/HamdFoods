@@ -187,11 +187,7 @@ export function ProductionBatchForm({
           className="min-h-11 rounded-lg bg-[var(--accent)] px-5 font-semibold text-white disabled:opacity-60"
           disabled={pending || !recipeId}
         >
-          {pending
-            ? "Calculating and saving..."
-            : initial
-              ? "Recalculate and save DRAFT"
-              : "Create DRAFT batch"}
+          {pending ? "Saving..." : "Save"}
         </button>
         {state.message && (
           <p className="text-sm" role="status">

@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import { formatMeasure } from "@/components/ui/format-money";
 import { formatFactoryDate, formatFactoryDateTime } from "@/components/ui/format-datetime";
 import Link from "next/link";
@@ -6,6 +7,7 @@ import {
   CancelBatchForm,
   PlanBatchForm,
   ReleaseBatchForm,
+  RunBatchAsPerRecipeForm,
 } from "@/components/production/batch-actions";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
@@ -25,6 +27,7 @@ import {
   cancelProductionBatchAction,
   planProductionBatchAction,
   releaseProductionBatchAction,
+  runBatchAsPerRecipeAction,
 } from "../actions";
 
 export default async function ProductionBatchDetailPage({
@@ -230,6 +233,10 @@ export default async function ProductionBatchDetailPage({
       {canManage && ["DRAFT", "PLANNED", "RELEASED"].includes(batch.status) && (
         <Card className="space-y-5 p-5">
           <h2 className="font-semibold">Lifecycle actions</h2>
+          {batch.batchType === "NORMAL" &&
+            (batch.status !== "RELEASED" || materialActuals?.transactions.length === 0) && (
+              <RunBatchAsPerRecipeForm action={runBatchAsPerRecipeAction} id={batch.id} />
+            )}
           {batch.status === "DRAFT" && (
             <PlanBatchForm action={planProductionBatchAction} id={batch.id} />
           )}
@@ -411,9 +418,7 @@ function RequirementTable({
                       )}
                     </td>
                   )}
-                  {packaging && (
-                    <td className="p-3">{packaging.usageBasis.replaceAll("_", " ")}</td>
-                  )}
+                  {packaging && <td className="p-3">{plainWords(packaging.usageBasis)}</td>}
                   {packaging && (
                     <td className="p-3">
                       {formatMeasure(

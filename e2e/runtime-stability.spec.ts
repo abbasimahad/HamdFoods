@@ -64,7 +64,7 @@ test("invalid active forms remain on-page with visible validation and clean runt
 
   for (const [route, submitName] of [
     ["/inventory/units", "Create unit"],
-    ["/purchasing/purchase-orders/new", "Create draft"],
+    ["/purchasing/purchase-orders/new", "Save"],
     ["/account/security", "Change password"],
   ] as const) {
     await page.goto(route);

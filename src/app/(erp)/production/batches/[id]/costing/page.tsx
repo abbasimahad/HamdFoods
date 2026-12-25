@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import { formatFactoryDateTime } from "@/components/ui/format-datetime";
 import { formatQuantity, formatUnitCost } from "@/components/ui/format-money";
 import { notFound } from "next/navigation";
@@ -61,7 +62,7 @@ export default async function BatchCostingPage({ params }: { params: Promise<{ i
             <tbody className="divide-y">
               {costing.manualEntries.map((row) => (
                 <tr key={row.id}>
-                  <td className="p-3">{row.category.replaceAll("_", " ")}</td>
+                  <td className="p-3">{plainWords(row.category)}</td>
                   <td className="p-3">{formatCost(row.amount)}</td>
                   <td className="p-3">{row.description}</td>
                   <td className="p-3">{row.reference ?? "—"}</td>

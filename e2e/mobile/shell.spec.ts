@@ -58,7 +58,7 @@ test("phone login, nested navigation, table, form, and safety action remain usab
   await expect(page.getByRole("heading", { name: "New Customer Payment" })).toBeVisible();
   await expectControlInsideViewport(page, "Payment date");
   await expectControlInsideViewport(page, "Amount");
-  await expect(page.getByRole("button", { name: "Create draft" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeVisible();
   await expectNoDocumentOverflow(page);
   await page.screenshot({
     fullPage: true,

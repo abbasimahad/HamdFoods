@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import { formatMeasure } from "@/components/ui/format-money";
 import { formatFactoryDate, formatFactoryDateTime } from "@/components/ui/format-datetime";
 import Link from "next/link";
@@ -32,7 +33,7 @@ export default async function PurchaseOrderDetailPage({
     <ResponsiveContainer>
       <PageHeader
         title={order.number}
-        description={`${order.status.replaceAll("_", " ")} purchase order for ${order.supplierName}`}
+        description={`${plainWords(order.status)} purchase order for ${order.supplierName}`}
       />
       <div className="mb-4 flex flex-wrap gap-2">
         <Link
@@ -76,7 +77,7 @@ export default async function PurchaseOrderDetailPage({
               : "Pending"
           }
         />
-        <Info label="Status" value={order.status.replaceAll("_", " ")} />
+        <Info label="Status" value={plainWords(order.status)} />
       </Card>
       <OrderLines order={order} />
       <ReceiptProgress progress={progress} />
@@ -173,7 +174,7 @@ function ReceiptProgress({
                 href={`/purchasing/goods-receiving/${receipt.id}`}
                 key={receipt.id}
               >
-                {receipt.number} - {receipt.status.replaceAll("_", " ")} - {receipt.warehouseName}
+                {receipt.number} - {plainWords(receipt.status)} - {receipt.warehouseName}
               </Link>
             ))}
           </div>

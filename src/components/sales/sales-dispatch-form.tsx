@@ -150,7 +150,7 @@ export function SalesDispatchForm({
       ) : (
         <p className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
           Select an approved or partially dispatched sales order to load its remaining reserved
-          quantities and FEFO lots.
+          quantities and its oldest stock.
         </p>
       )}
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
@@ -242,7 +242,7 @@ export function SalesDispatchForm({
                   <table className="w-full min-w-[43rem] text-left text-sm">
                     <thead className="bg-[var(--surface)]">
                       <tr>
-                        <th className="p-2">Production lot (FEFO)</th>
+                        <th className="p-2">Lot (oldest first)</th>
                         <th className="p-2">Expiry</th>
                         <th className="p-2">Available</th>
                         <th className="p-2">Allocate pieces</th>
@@ -359,7 +359,7 @@ export function SalesDispatchForm({
           className="min-h-11 rounded-lg bg-[var(--accent)] px-5 font-semibold text-white disabled:opacity-60"
           disabled={pending || !order}
         >
-          {pending ? "Saving..." : initial ? "Save draft" : "Create draft dispatch"}
+          {pending ? "Saving..." : "Save"}
         </button>
         {quantityError ? (
           <span className="text-sm font-semibold text-red-700" role="alert">

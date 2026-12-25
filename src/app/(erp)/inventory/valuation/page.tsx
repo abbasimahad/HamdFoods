@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import { formatMeasure } from "@/components/ui/format-money";
 import { formatFactoryDateTime } from "@/components/ui/format-datetime";
 import Link from "next/link";
@@ -135,7 +136,7 @@ export default async function InventoryValuationPage({
                     </Link>
                   </td>
                   <td className="p-3">
-                    {row.itemType.replaceAll("_", " ")} / {row.categoryName}
+                    {plainWords(row.itemType)} / {row.categoryName}
                   </td>
                   <td className="p-3">
                     {formatMeasure(row.canonicalQuantity, row.canonicalUnitSymbol)}

@@ -122,7 +122,7 @@ export async function postManualJournalAction(
   _: Result | undefined,
   formData: FormData,
 ): Promise<Result> {
-  const actor = await requirePermission("accounting.manage");
+  const actor = await requirePermission("manual_journals.manage");
   const parsed = z
     .object({ date, description: z.string().trim().min(1).max(500), lines: z.string().min(2) })
     .safeParse(Object.fromEntries(formData));
@@ -184,7 +184,7 @@ export async function reverseManualJournalAction(
   _: Result | undefined,
   formData: FormData,
 ): Promise<Result> {
-  const actor = await requirePermission("accounting.manage");
+  const actor = await requirePermission("manual_journals.manage");
   const parsed = z
     .object({ journalId: z.string().uuid(), date, reason: z.string().trim().min(1).max(500) })
     .safeParse(Object.fromEntries(formData));

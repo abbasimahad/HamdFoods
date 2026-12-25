@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import { formatFactoryDate } from "@/components/ui/format-datetime";
 import Link from "next/link";
 import { PageHeader } from "@/components/layout/page-header";
@@ -158,7 +159,7 @@ export default async function CustomerPaymentsPage({
                   <td className="p-3">{formatFactoryDate(payment.paymentDate)}</td>
                   <td className="p-3">{payment.customerName}</td>
                   <td className="p-3">
-                    {payment.method}
+                    {plainWords(payment.method)}
                     {payment.reversalOfNumber ? " (reversal)" : ""}
                   </td>
                   <td className="p-3">

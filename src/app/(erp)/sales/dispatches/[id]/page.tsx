@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import { formatFactoryDate, formatFactoryDateTime } from "@/components/ui/format-datetime";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -32,7 +33,7 @@ export default async function SalesDispatchDetailPage({
     <ResponsiveContainer>
       <PageHeader
         title={dispatch.number}
-        description={`Delivery note / gate pass — ${dispatch.status.replaceAll("_", " ")}. Posted invoices finalize its IN TRANSIT stock.`}
+        description={`Delivery note / gate pass — ${plainWords(dispatch.status)}. Posted invoices finalize its IN TRANSIT stock.`}
       />
       <div className="mb-4 flex flex-wrap gap-3">
         {canManage && dispatch.status === "DRAFT" && (

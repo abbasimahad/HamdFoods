@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import { formatFactoryDate } from "@/components/ui/format-datetime";
 import Link from "next/link";
 import { PageHeader } from "@/components/layout/page-header";
@@ -95,7 +96,7 @@ export default async function PurchaseReturnsPage({
             <option value="">All statuses</option>
             {PURCHASE_RETURN_STATUSES.map((status) => (
               <option key={status} value={status}>
-                {status.replaceAll("_", " ")}
+                {plainWords(status)}
               </option>
             ))}
           </select>
@@ -147,7 +148,7 @@ export default async function PurchaseReturnsPage({
                   <td className="p-4">
                     {record.purchaseOrderNumber} / {record.originalGoodsReceiptNumber}
                   </td>
-                  <td className="p-4">{record.status.replaceAll("_", " ")}</td>
+                  <td className="p-4">{plainWords(record.status)}</td>
                   <td className="p-4">{record.lines.length} line(s)</td>
                   <td className="p-4">
                     {/* A cancelled or draft return has no replacement outstanding. */}

@@ -65,6 +65,21 @@ export function SupplierForm({
         type="number"
         defaultValue={initial?.paymentTermsDays?.toString() ?? ""}
       />
+      <label className="flex items-start gap-2 text-sm font-medium md:col-span-2 xl:col-span-3">
+        <input
+          className="mt-1"
+          defaultChecked={initial?.acceptOnReceipt ?? false}
+          name="acceptOnReceipt"
+          type="checkbox"
+        />
+        <span>
+          Accept on receipt (trusted supplier)
+          <span className="block font-normal text-[var(--muted)]">
+            Goods from this supplier are accepted in full when the receipt is posted, with no
+            separate quality check. Leave off for suppliers whose goods must be checked.
+          </span>
+        </span>
+      </label>
       <label className="text-sm font-medium md:col-span-2 xl:col-span-3">
         Address
         <textarea

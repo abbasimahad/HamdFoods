@@ -26,7 +26,7 @@ describe("seedAccessControl", () => {
     await seedAccessControl(store);
     await seedAccessControl(store);
     expect(store.permissions.size).toBe(PERMISSIONS.length);
-    expect(store.roles.size).toBe(9);
+    expect(store.roles.size).toBe(10);
     expect(store.mappings.get("SALES")).toEqual([
       "dashboard.view",
       "sales.view",

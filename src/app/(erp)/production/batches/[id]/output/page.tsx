@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import { formatMeasure } from "@/components/ui/format-money";
 import { formatFactoryDate, formatFactoryDateTime } from "@/components/ui/format-datetime";
 import Decimal from "decimal.js";
@@ -263,7 +264,7 @@ export default async function ProductionOutputPage({
                       </span>
                     )}
                   </td>
-                  <td className="p-3">{line.usageBasis.replaceAll("_", " ")}</td>
+                  <td className="p-3">{plainWords(line.usageBasis)}</td>
                   {[
                     line.plannedStandard,
                     line.finalStandard,
@@ -334,9 +335,7 @@ export default async function ProductionOutputPage({
 
       {canManage && (
         <Card className="mb-5 p-5">
-          <h2 className="mb-4 font-semibold">
-            New {selectedType.replaceAll("_", " ").toLowerCase()} draft
-          </h2>
+          <h2 className="mb-4 font-semibold">New {plainWords(selectedType).toLowerCase()} draft</h2>
           <OutputTransactionForm
             action={saveOutputTransactionAction}
             type={selectedType}
@@ -371,10 +370,10 @@ export default async function ProductionOutputPage({
                   <td className="p-3 font-mono font-semibold">{transaction.outputNumber}</td>
                   <td className="p-3">{formatFactoryDateTime(transaction.transactionDate)}</td>
                   <td className="p-3">
-                    {transaction.outputType.replaceAll("_", " ")}
+                    {plainWords(transaction.outputType)}
                     {transaction.lossNature && (
                       <span className="block text-xs">
-                        {transaction.lossNature} / {transaction.lossReason?.replaceAll("_", " ")}
+                        {transaction.lossNature} / {plainWords(transaction.lossReason)}
                       </span>
                     )}
                   </td>

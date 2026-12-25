@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import { formatFactoryDateTime } from "@/components/ui/format-datetime";
 import Link from "next/link";
 
@@ -48,7 +49,7 @@ export default async function StockMovementsPage({
             name="status"
             options={INVENTORY_STATUSES.map((value) => ({
               value,
-              label: value.replaceAll("_", " "),
+              label: plainWords(value),
             }))}
           />
           <FilterSelect
@@ -57,7 +58,7 @@ export default async function StockMovementsPage({
             name="movementType"
             options={Object.values(InventoryMovementType).map((value) => ({
               value,
-              label: value.replaceAll("_", " "),
+              label: plainWords(value),
             }))}
           />
           <FilterInput
@@ -127,8 +128,8 @@ export default async function StockMovementsPage({
                       <span className="block text-xs text-[var(--muted)]">{movement.itemName}</span>
                     </td>
                     <td className="p-4">{movement.warehouseName}</td>
-                    <td className="p-4 text-xs">{movement.status.replaceAll("_", " ")}</td>
-                    <td className="p-4 text-xs">{movement.movementType.replaceAll("_", " ")}</td>
+                    <td className="p-4 text-xs">{plainWords(movement.status)}</td>
+                    <td className="p-4 text-xs">{plainWords(movement.movementType)}</td>
                     <td className="whitespace-nowrap p-4 font-medium">
                       {readableInventoryQuantity({
                         quantity: movement.quantity,

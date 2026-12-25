@@ -6,9 +6,10 @@ import { PageHeader } from "@/components/layout/page-header";
 import { ResponsiveContainer } from "@/components/ui/responsive-container";
 import { ManualJournalReversalForm } from "@/components/accounting/accounting-management-forms";
 import { requirePermission } from "@/server/auth/server-guards";
+import { hasPermission } from "@/modules/access/domain/principal";
 import { prisma } from "@/server/db/prisma";
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
-  await requirePermission("accounting.view");
+  const principal = await requirePermission("accounting.view");
   const journal = await prisma.accountingJournal.findUnique({
     where: { id: (await params).id },
     include: {
@@ -31,6 +32,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           {formatFactoryDateTime(journal.postedAt) ?? "—"}
         </p>
         {journal.sourceType === "MANUAL_JOURNAL" &&
+        hasPermission(principal, "manual_journals.manage") &&
         journal.status === "POSTED" &&
         !journal.reversalJournal ? (
           <ManualJournalReversalForm journalId={journal.id} />

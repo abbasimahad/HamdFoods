@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import Decimal from "decimal.js";
 import { formatMeasure } from "@/components/ui/format-money";
 import { formatFactoryDate, formatFactoryDateTime } from "@/components/ui/format-datetime";
@@ -5,6 +6,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   CancelGoodsReceiptForm,
+  BillGoodsReceiptForm,
   PostGoodsReceiptForm,
 } from "@/components/purchasing/goods-receipt-actions";
 import { PageHeader } from "@/components/layout/page-header";
@@ -13,7 +15,13 @@ import { ResponsiveContainer } from "@/components/ui/responsive-container";
 import { hasPermission } from "@/modules/access/domain/principal";
 import { requirePermission } from "@/server/auth/server-guards";
 import { PrismaGoodsReceiptRepository } from "@/server/purchasing/prisma-goods-receipt-repository";
-import { cancelGoodsReceiptAction, postGoodsReceiptAction } from "../actions";
+import { PrismaPurchaseInvoiceRepository } from "@/server/purchasing/prisma-purchase-invoice-repository";
+import { todayInFactoryTimeZone } from "@/server/shared/factory-local-time";
+import {
+  billGoodsReceiptAction,
+  cancelGoodsReceiptAction,
+  postGoodsReceiptAction,
+} from "../actions";
 export default async function GoodsReceiptDetailPage({
   params,
 }: {
@@ -24,11 +32,21 @@ export default async function GoodsReceiptDetailPage({
   if (!receipt) notFound();
   const canManage = hasPermission(principal, "receiving.manage");
   const canQc = canManage || hasPermission(principal, "quality.manage");
+  const canBill =
+    hasPermission(principal, "purchasing.manage") ||
+    hasPermission(principal, "purchase_invoices.manage");
+  // Simplify S14: offer the bill when accepted goods on this receipt are not billed yet.
+  const billable =
+    canBill && receipt.status === "QC_COMPLETED"
+      ? (await new PrismaPurchaseInvoiceRepository().listEligibleGoodsReceiptLines()).some(
+          (line) => line.goodsReceiptId === receipt.id,
+        )
+      : false;
   return (
     <ResponsiveContainer>
       <PageHeader
         title={receipt.number}
-        description={`${receipt.status.replaceAll("_", " ")} receipt for ${receipt.supplierName}`}
+        description={`${plainWords(receipt.status)} receipt for ${receipt.supplierName}`}
       />
       <div className="mb-4 flex flex-wrap gap-2">
         <Link
@@ -55,7 +73,7 @@ export default async function GoodsReceiptDetailPage({
         )}
       </div>
       <Card className="mb-5 grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-4">
-        <Info label="Receipt purpose" value={receipt.purpose.replaceAll("_", " ")} />
+        <Info label="Receipt purpose" value={plainWords(receipt.purpose)} />
         {receipt.purchaseReturnId && (
           <div>
             <dt className="text-xs uppercase tracking-wide text-[var(--muted)]">Purchase return</dt>
@@ -136,7 +154,7 @@ export default async function GoodsReceiptDetailPage({
                     <ReceivedUnitQuantity line={line} quantity={line.rejectedQuantity} />
                   </td>
                   <td className="p-3">
-                    {line.rejectionReason?.replaceAll("_", " ") ??
+                    {plainWords(line.rejectionReason) ??
                       (receipt.status === "QC_COMPLETED" ? "ACCEPTED" : "Pending")}
                   </td>
                 </tr>
@@ -156,8 +174,21 @@ export default async function GoodsReceiptDetailPage({
       </Card>
       {canManage && receipt.status === "DRAFT" && (
         <Card className="mt-5 space-y-4 p-5">
-          <PostGoodsReceiptForm action={postGoodsReceiptAction} id={receipt.id} />
+          <PostGoodsReceiptForm
+            action={postGoodsReceiptAction}
+            billDate={canBill ? receipt.receiptDate.toISOString().slice(0, 10) : undefined}
+            id={receipt.id}
+          />
           <CancelGoodsReceiptForm action={cancelGoodsReceiptAction} id={receipt.id} />
+        </Card>
+      )}
+      {billable && (
+        <Card className="mt-5 p-5">
+          <BillGoodsReceiptForm
+            action={billGoodsReceiptAction}
+            billDate={todayInFactoryTimeZone()}
+            id={receipt.id}
+          />
         </Card>
       )}
     </ResponsiveContainer>

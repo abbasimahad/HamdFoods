@@ -45,6 +45,7 @@ export const routes = {
       wasteDamage: "/production/waste-damage",
     },
     sales: {
+      sellNow: "/sales/sell-now",
       orders: "/sales/orders",
       dispatches: "/sales/dispatches",
       invoices: "/sales/invoices",
@@ -66,6 +67,7 @@ export const routes = {
       partyVouchers: "/accounting/party-vouchers",
       expenseGroups: "/accounting/expense-groups",
       monthClose: "/accounting/month-close",
+      openingImport: "/accounting/opening-import",
       receivables: "/accounting/receivables",
       payables: "/accounting/payables",
       expenses: "/accounting/expenses",
@@ -204,6 +206,7 @@ export const appNavigation: readonly NavigationItem[] = [
     icon: "sales",
     permission: "sales.view",
     children: [
+      active("Sell Now", routes.future.sales.sellNow, "sales.manage"),
       active("Sales Orders", routes.future.sales.orders, "sales.view"),
       active("Dispatches", routes.future.sales.dispatches, "sales.view"),
       active("Sales Invoices", routes.future.sales.invoices, "sales.view"),
@@ -232,9 +235,13 @@ export const appNavigation: readonly NavigationItem[] = [
       active("Trial Balance", routes.future.accounting.trialBalance, "accounting.view"),
       active("Reconciliation", routes.future.accounting.reconciliation, "accounting.view"),
       active("Financial Reports", routes.future.accounting.financialReports, "accounting.view"),
-      active("Manual Journals", routes.future.accounting.manualJournals, "accounting.manage"),
+      active("Manual Journals", routes.future.accounting.manualJournals, "manual_journals.manage"),
       active("Settings & Periods", routes.future.accounting.settings, "accounting.manage"),
       active("Close Month", routes.future.accounting.monthClose, "accounting.manage"),
+      activeAny("Import Opening Balances", routes.future.accounting.openingImport, [
+        "accounting.manage",
+        "inventory.manage",
+      ]),
       active("Cash & Bank", routes.future.accounting.cashBankAccounts, "accounting.view"),
       active("Treasury Transfers", routes.future.accounting.transfers, "accounting.view"),
       active("Receivables", routes.future.accounting.receivables, "accounting.view"),

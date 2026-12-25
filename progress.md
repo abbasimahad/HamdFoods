@@ -214,3 +214,17 @@ Round-10 bug log (2026-12-25, branch `fix/round-10-bugs`), from "Club Foods ERP 
 - Test fixes: the purchase-invoice closed-period test date moved to 2099 (2027-01 is now inside the auto-open horizon).
 - Gate: prettier, eslint, prisma validate, 570 unit / 2 skips, tsc, build, integration 90 / 1 skip, all 24 E2E spec files (batched).
 - Not done (improvement list, owner decisions pending): QC-optional suppliers, one-click batch, Sell now, report de-duplication, Save/Post naming, A.S.I code typing, default warehouse, two-way inspection, import from A.S.I, ready roles, Today home screen; bank-below-zero and ghee-costing decisions.
+
+Make it simpler (2026-12-26, branch `feat/simplify`), the improvement list from the same document. Plan and statuses: `docs/plans/2026-12-26-simplify.md` (S1-S16). Owner decisions: bank accounts may go below zero (cash stays blocked); multi-pack products keep real per-recipe costing.
+
+- S1 plain words for codes everywhere (`plainWords`), no "Server-authoritative" badge, "oldest stock" wording. S2 Save / Post / Approve button names. S3 default warehouse per screen. S4 type the A.S.I code and press Enter in customer/product boxes; Enter moves to the next box.
+- S5 the gate pass print opens after posting a dispatch; S6 duplicate accountant reports moved under "Advanced" on the Reports page. S7 two-way return inspection (Good / Damaged by default, more outcomes on request).
+- S8 manual journals need their own `manual_journals.manage` permission; S11 an Owner role next to the Store, Production, Sales and Accounts roles.
+- S9 suppliers marked "accept on receipt" skip the separate QC step (receipt accepted in full on posting).
+- S10 a "Today" list on the dashboard: gate passes not invoiced, missing receipt-book numbers, cash in hand, items out of stock, drafts not posted.
+- S12 "Run batch as per recipe" on a batch that has not started: plan, release, issue and use the recipe from the oldest stock, record the planned output, complete and cost, through the normal production services. Stock and shelf life are checked before anything moves; a difference needing an explanation stops before completion.
+- S13 Sales -> Sell Now: one screen makes and posts the order, gate pass, invoice and the money received, then prints the invoice. Needs sales, approval and invoice-posting rights; a step that fails leaves the earlier documents and links to the one to finish.
+- S14 receive and bill together: tick "the supplier's bill came with the goods" when posting a receipt from a trusted supplier, or use "Enter the supplier bill" on a checked receipt; the bill is matched at the order rate and tax and posted.
+- S15 Accounting -> Import Opening Balances: customer and supplier balances and opening stock from an A.S.I CSV export (or pasted rows). Check first; nothing posts while any row has a problem, and a row already imported is never posted twice.
+- Workflow inventory: 65 sidebar entries, all `COMPLETE` (Close Month, Sell Now, Import Opening Balances added).
+- Gate (2026-12-26): prettier, eslint, prisma validate, 575 unit / 2 skips, tsc, production build, integration 98 / 1 skip, all 25 E2E spec files (batched; runtime-stability updated for the S2 "Save" button name).

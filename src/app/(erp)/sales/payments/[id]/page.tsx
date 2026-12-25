@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import { formatFactoryDate, formatFactoryDateTime } from "@/components/ui/format-datetime";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -65,7 +66,7 @@ export default async function CustomerPaymentDetailPage({
           Customer: {payment.customerCode} — {payment.customerName}
         </p>
         <p>Date: {formatFactoryDate(payment.paymentDate)}</p>
-        <p>Method: {payment.method}</p>
+        <p>Method: {plainWords(payment.method)}</p>
         <p>
           Received into:{" "}
           {payment.treasuryAccountName ??
@@ -152,9 +153,7 @@ export default async function CustomerPaymentDetailPage({
           <ResultForm action={postCustomerPaymentAction}>
             <input name="id" type="hidden" value={payment.id} />
             <input name="customerId" type="hidden" value={payment.customerId} />
-            <button className="rounded bg-[var(--accent)] px-4 py-2 text-white">
-              Post payment
-            </button>
+            <button className="rounded bg-[var(--accent)] px-4 py-2 text-white">Post</button>
           </ResultForm>
           <ReasonActionButton
             action={cancelCustomerPaymentAction}

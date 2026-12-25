@@ -21,6 +21,7 @@ export const PERMISSIONS = [
   "accounting.view",
   "accounting.manage",
   "accounting_periods.reopen_approve",
+  "manual_journals.manage",
   "reports.view",
   "users.view",
   "users.manage",
@@ -63,6 +64,8 @@ export const PERMISSION_DESCRIPTIONS: Readonly<Record<PermissionCode, string>> =
   "accounting.manage": "Manage accounting operations",
   "accounting_periods.reopen_approve":
     "Approve or reject a request to reopen a closed accounting period",
+  "manual_journals.manage":
+    "Post and reverse manual journals (administrators; staff use expenses and party vouchers)",
   "reports.view": "View reports",
   "users.view": "View application users",
   "users.manage": "Create users and manage user access",

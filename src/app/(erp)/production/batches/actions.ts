@@ -11,6 +11,10 @@ import {
 } from "@/modules/production/application/manage-batches";
 import { requirePermission } from "@/server/auth/licensed-guards";
 import { PrismaProductionBatchRepository } from "@/server/production/prisma-production-batch-repository";
+import {
+  runBatchAsPerRecipe,
+  runBatchErrorMessage,
+} from "@/server/production/run-batch-as-per-recipe";
 
 const repository = new PrismaProductionBatchRepository();
 
@@ -80,8 +84,34 @@ export async function cancelProductionBatchAction(
   };
 }
 
+/** Simplify S12: the one-click batch. */
+export async function runBatchAsPerRecipeAction(
+  _state: ProductionActionState,
+  formData: FormData,
+): Promise<ProductionActionState> {
+  const actor = await requirePermission("production.manage");
+  const id = String(formData.get("id") ?? "");
+  try {
+    const result = await runBatchAsPerRecipe(id, actor.id);
+    refresh(id);
+    return {
+      ok: result.completed,
+      message:
+        result.note ??
+        "Batch run as per recipe: stock used, output added, batch completed and costed.",
+    };
+  } catch (error) {
+    refresh(id);
+    return {
+      ok: false,
+      message: `The batch could not be run: ${runBatchErrorMessage(error)}`,
+    };
+  }
+}
+
 function refresh(id: string) {
   revalidatePath("/production");
   revalidatePath("/production/batches");
   revalidatePath(`/production/batches/${id}`);
+  revalidatePath("/inventory");
 }

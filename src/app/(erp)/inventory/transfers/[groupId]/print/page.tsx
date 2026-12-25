@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import Decimal from "decimal.js";
 import { notFound } from "next/navigation";
 import { PrintCompanyHeader } from "@/components/administration/print-company-header";
@@ -75,7 +76,7 @@ export default async function Page({ params }: { params: Promise<{ groupId: stri
               <td className="border p-2">
                 {line.productionLot?.lotNumber ?? line.inventoryLot?.supplierLotNumber ?? "—"}
               </td>
-              <td className="border p-2">{line.status.replaceAll("_", " ")}</td>
+              <td className="border p-2">{plainWords(line.status)}</td>
               <td className="border p-2 text-right">
                 {formatQuantity(new Decimal(line.quantity.toString()).abs())}{" "}
                 {line.canonicalUnit.symbol}

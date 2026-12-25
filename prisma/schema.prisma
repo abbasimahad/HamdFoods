@@ -1092,6 +1092,8 @@ model Supplier {
   city                 String
   taxRegistrationNo    String?
   paymentTermsDays     Int?
+  /// Round-10: trusted supplier; its receipts are accepted in full on posting (no separate QC).
+  acceptOnReceipt      Boolean                      @default(false)
   notes                String?
   active               Boolean                      @default(true)
   createdAt            DateTime                     @default(now())

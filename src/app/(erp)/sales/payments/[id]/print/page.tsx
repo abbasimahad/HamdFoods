@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import { formatFactoryDate } from "@/components/ui/format-datetime";
 import { PrintButton } from "@/components/purchasing/print-button";
 import { notFound } from "next/navigation";
@@ -56,7 +57,7 @@ export default async function CustomerPaymentPrintPage({
         <div>
           <strong>Payment</strong>
           <p>
-            {payment.method} ·{" "}
+            {plainWords(payment.method)} ·{" "}
             {payment.reversalOfNumber
               ? `-${formatMoney(payment.totalAmount, "")} (refund / reversal)`
               : formatMoney(payment.totalAmount, "")}

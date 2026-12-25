@@ -324,7 +324,7 @@ export function CustomerPaymentForm({
         cancelHref={cancelHref}
         disabled={pending}
         pendingLabel="Saving…"
-        submitLabel={initial ? "Save draft" : "Create draft"}
+        submitLabel="Save"
       />
       {state.message && (
         <p aria-live="polite" className="text-sm text-red-700">

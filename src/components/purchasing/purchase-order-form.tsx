@@ -271,7 +271,7 @@ export function PurchaseOrderForm({
             initial ? `/purchasing/purchase-orders/${initial.id}` : "/purchasing/purchase-orders"
           }
           pendingLabel="Saving…"
-          submitLabel={initial ? "Save draft" : "Create draft"}
+          submitLabel="Save"
         />
         <ActionFeedback message={state.message} ok={state.ok} />
       </div>
