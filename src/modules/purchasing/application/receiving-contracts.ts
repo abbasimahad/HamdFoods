@@ -167,6 +167,11 @@ export interface GoodsReceiptRepository {
   createGoodsReceipt(input: GoodsReceiptInput): Promise<string>;
   updateGoodsReceipt(input: GoodsReceiptInput & { id: string }): Promise<string>;
   postGoodsReceipt(id: string, actorUserId: string): Promise<void>;
+  /**
+   * Round-10: when the receipt is from an "accept on receipt" supplier and still awaits QC,
+   * accept every line in full. Returns whether it did; a refusal leaves it on quality hold.
+   */
+  acceptInFullIfTrusted(id: string, actorUserId: string): Promise<boolean>;
   cancelGoodsReceipt(id: string, reason: string, actorUserId: string): Promise<void>;
   completeGoodsReceiptQc(
     id: string,

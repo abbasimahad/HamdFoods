@@ -375,6 +375,32 @@ export class PrismaGoodsReceiptRepository implements GoodsReceiptRepository {
     });
   }
 
+  async acceptInFullIfTrusted(id: string, actorUserId: string) {
+    const receipt = await prisma.goodsReceipt.findUnique({
+      where: { id },
+      include: {
+        supplier: { select: { acceptOnReceipt: true } },
+        lines: { include: { qcDecision: true } },
+      },
+    });
+    if (
+      !receipt?.supplier.acceptOnReceipt ||
+      receipt.status !== "POSTED" ||
+      receipt.lines.some((line) => line.qcDecision)
+    )
+      return false;
+    await this.completeGoodsReceiptQc(
+      id,
+      receipt.lines.map((line) => ({
+        goodsReceiptLineId: line.id,
+        acceptedQuantity: line.normalizedQuantity.toString(),
+        rejectedQuantity: "0",
+      })),
+      actorUserId,
+    );
+    return true;
+  }
+
   async completeGoodsReceiptQc(
     id: string,
     decisions: readonly QcDecisionInput[],

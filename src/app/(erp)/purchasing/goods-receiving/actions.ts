@@ -9,6 +9,8 @@ import {
   saveGoodsReceipt,
 } from "@/modules/purchasing/application/manage-goods-receipts";
 import { requireAnyPermission } from "@/server/auth/licensed-guards";
+import { PurchasingRepositoryError } from "@/modules/purchasing/application/contracts";
+import { safeActionErrorMessage } from "@/server/shared/action-error";
 import { PrismaGoodsReceiptRepository } from "@/server/purchasing/prisma-goods-receipt-repository";
 const repository = new PrismaGoodsReceiptRepository();
 export async function saveGoodsReceiptAction(
@@ -30,10 +32,27 @@ export async function postGoodsReceiptAction(
   const actor = await requireAnyPermission(["receiving.manage"]);
   const id = String(formData.get("id") ?? "");
   const result = await postGoodsReceipt(actor, id, repository);
-  if (result.ok) refresh(id);
+  if (!result.ok) return { ok: false, message: result.message };
+  // Round-10: a trusted supplier needs no separate QC step.
+  let accepted = false;
+  let held = "";
+  try {
+    accepted = await repository.acceptInFullIfTrusted(id, actor.id);
+  } catch (error) {
+    held = safeActionErrorMessage(
+      error,
+      "Automatic acceptance could not run.",
+      PurchasingRepositoryError,
+    );
+  }
+  refresh(id);
   return {
-    ok: result.ok,
-    message: result.ok ? "Goods receipt posted to quality hold." : result.message,
+    ok: true,
+    message: accepted
+      ? "Goods receipt posted and accepted in full (trusted supplier)."
+      : held
+        ? `Goods receipt posted to quality hold. Automatic acceptance stopped: ${held}`
+        : "Goods receipt posted to quality hold.",
   };
 }
 export async function cancelGoodsReceiptAction(

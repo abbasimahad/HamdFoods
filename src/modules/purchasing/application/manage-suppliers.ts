@@ -34,6 +34,10 @@ const supplierSchema = z.object({
     (value) => (String(value ?? "").trim() ? Number(value) : undefined),
     z.number().int().min(0).max(3650).optional(),
   ),
+  acceptOnReceipt: z.preprocess(
+    (value) => value === "on" || value === "true" || value === true,
+    z.boolean(),
+  ),
   notes: optionalText(1000),
 });
 
