@@ -359,7 +359,7 @@ export function SalesDispatchForm({
           className="min-h-11 rounded-lg bg-[var(--accent)] px-5 font-semibold text-white disabled:opacity-60"
           disabled={pending || !order}
         >
-          {pending ? "Saving..." : initial ? "Save draft" : "Create draft dispatch"}
+          {pending ? "Saving..." : "Save"}
         </button>
         {quantityError ? (
           <span className="text-sm font-semibold text-red-700" role="alert">

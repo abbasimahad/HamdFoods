@@ -243,7 +243,7 @@ export function PurchaseReturnForm({
           disabled={pending}
           type="submit"
         >
-          {pending ? "Saving..." : initial ? "Save draft" : "Create draft return"}
+          {pending ? "Saving..." : "Save"}
         </button>
         {state.message && (
           <p className="text-sm" role="status">

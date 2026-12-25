@@ -234,7 +234,7 @@ export function SalesReturnForm({
         disabled={pending}
         type="submit"
       >
-        {pending ? "Saving..." : "Create draft return"}
+        {pending ? "Saving..." : "Save"}
       </button>
       {state.message && (
         <p aria-live="polite" className="text-sm text-red-700">

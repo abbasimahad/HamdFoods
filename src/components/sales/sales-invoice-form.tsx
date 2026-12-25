@@ -199,7 +199,7 @@ export function SalesInvoiceForm({
             disabled={pending}
             type="submit"
           >
-            {pending ? "Saving..." : initial ? "Save draft" : "Create draft"}
+            {pending ? "Saving..." : "Save"}
           </button>
         </>
       )}

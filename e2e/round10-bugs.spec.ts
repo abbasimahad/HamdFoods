@@ -27,7 +27,7 @@ test("round-10: empty or short boxes get a red message beside them and keep what
   await expect(page.getByText("Contact person needs at least 2 letters").first()).toBeVisible();
 
   await page.goto("/sales/orders/new");
-  await page.getByRole("button", { name: "Create draft" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText(/Choose a customer/).first()).toBeVisible();
   await expect(page.getByText(/Choose a sales warehouse/).first()).toBeVisible();
   observation.assertClean();

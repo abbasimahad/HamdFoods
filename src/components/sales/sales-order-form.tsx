@@ -403,7 +403,7 @@ export function SalesOrderForm({
           className="min-h-11 rounded-lg bg-[var(--accent)] px-5 font-semibold text-white disabled:opacity-60"
           disabled={pending}
         >
-          {pending ? "Saving..." : initial ? "Save draft" : "Create draft"}
+          {pending ? "Saving..." : "Save"}
         </button>
         {state.message && (
           <span className="text-sm" role="status">

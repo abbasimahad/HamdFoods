@@ -30,7 +30,7 @@ test("BUG-37: new batch plans the recipe's pieces and refuses a 0-piece plan", a
 
   await cartons.fill("0");
   await loose.fill("0");
-  await page.getByRole("button", { name: "Create DRAFT batch" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("status")).toContainText(
     "Planned output must be more than 0 pieces.",
   );
