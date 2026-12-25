@@ -153,9 +153,7 @@ export default async function CustomerPaymentDetailPage({
           <ResultForm action={postCustomerPaymentAction}>
             <input name="id" type="hidden" value={payment.id} />
             <input name="customerId" type="hidden" value={payment.customerId} />
-            <button className="rounded bg-[var(--accent)] px-4 py-2 text-white">
-              Post
-            </button>
+            <button className="rounded bg-[var(--accent)] px-4 py-2 text-white">Post</button>
           </ResultForm>
           <ReasonActionButton
             action={cancelCustomerPaymentAction}

@@ -6,7 +6,7 @@ import { requirePermission } from "@/server/auth/server-guards";
 import { prisma } from "@/server/db/prisma";
 import { todayInFactoryTimeZone } from "@/server/shared/factory-local-time";
 export default async function Page() {
-  await requirePermission("accounting.manage");
+  await requirePermission("manual_journals.manage");
   const accounts = await prisma.accountingAccount.findMany({ orderBy: { code: "asc" } });
   return (
     <ResponsiveContainer>

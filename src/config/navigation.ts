@@ -232,7 +232,7 @@ export const appNavigation: readonly NavigationItem[] = [
       active("Trial Balance", routes.future.accounting.trialBalance, "accounting.view"),
       active("Reconciliation", routes.future.accounting.reconciliation, "accounting.view"),
       active("Financial Reports", routes.future.accounting.financialReports, "accounting.view"),
-      active("Manual Journals", routes.future.accounting.manualJournals, "accounting.manage"),
+      active("Manual Journals", routes.future.accounting.manualJournals, "manual_journals.manage"),
       active("Settings & Periods", routes.future.accounting.settings, "accounting.manage"),
       active("Close Month", routes.future.accounting.monthClose, "accounting.manage"),
       active("Cash & Bank", routes.future.accounting.cashBankAccounts, "accounting.view"),
