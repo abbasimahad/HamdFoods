@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import { readableInventoryQuantity } from "@/components/inventory/quantity-display";
 import { PageHeader } from "@/components/layout/page-header";
 import { MasterSearch, SearchPagination } from "@/components/master-data/search-pagination";
@@ -69,7 +70,7 @@ export default async function StockOverviewPage({
                       <strong>{row.itemCode}</strong>
                       <span className="block text-xs text-[var(--muted)]">{row.itemName}</span>
                     </td>
-                    <td className="p-4 text-xs">{row.itemType.replaceAll("_", " ")}</td>
+                    <td className="p-4 text-xs">{plainWords(row.itemType)}</td>
                     <td className="p-4">{row.warehouseName}</td>
                     <td className="p-4 font-medium">{display(row.availableQuantity)}</td>
                     <td className="p-4">{display(row.otherStatusQuantity)}</td>

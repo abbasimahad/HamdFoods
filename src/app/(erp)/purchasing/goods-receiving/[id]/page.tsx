@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import Decimal from "decimal.js";
 import { formatMeasure } from "@/components/ui/format-money";
 import { formatFactoryDate, formatFactoryDateTime } from "@/components/ui/format-datetime";
@@ -28,7 +29,7 @@ export default async function GoodsReceiptDetailPage({
     <ResponsiveContainer>
       <PageHeader
         title={receipt.number}
-        description={`${receipt.status.replaceAll("_", " ")} receipt for ${receipt.supplierName}`}
+        description={`${plainWords(receipt.status)} receipt for ${receipt.supplierName}`}
       />
       <div className="mb-4 flex flex-wrap gap-2">
         <Link
@@ -55,7 +56,7 @@ export default async function GoodsReceiptDetailPage({
         )}
       </div>
       <Card className="mb-5 grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-4">
-        <Info label="Receipt purpose" value={receipt.purpose.replaceAll("_", " ")} />
+        <Info label="Receipt purpose" value={plainWords(receipt.purpose)} />
         {receipt.purchaseReturnId && (
           <div>
             <dt className="text-xs uppercase tracking-wide text-[var(--muted)]">Purchase return</dt>
@@ -136,7 +137,7 @@ export default async function GoodsReceiptDetailPage({
                     <ReceivedUnitQuantity line={line} quantity={line.rejectedQuantity} />
                   </td>
                   <td className="p-3">
-                    {line.rejectionReason?.replaceAll("_", " ") ??
+                    {plainWords(line.rejectionReason) ??
                       (receipt.status === "QC_COMPLETED" ? "ACCEPTED" : "Pending")}
                   </td>
                 </tr>

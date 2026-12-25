@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import { formatMoney } from "@/components/ui/format-money";
 import { formatFactoryDate, formatFactoryDateTime } from "@/components/ui/format-datetime";
 import { notFound } from "next/navigation";
@@ -68,7 +69,7 @@ export default async function PrintSupplierPaymentPage({
         </div>
         <div>
           <p>
-            <strong>Method:</strong> {payment.method} via {payment.treasuryAccount.name}
+            <strong>Method:</strong> {plainWords(payment.method)} via {payment.treasuryAccount.name}
           </p>
           <p>
             <strong>Amount:</strong> {formatMoney(payment.totalAmount, "")}

@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import { formatFactoryDate } from "@/components/ui/format-datetime";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -29,7 +30,7 @@ export default async function SalesReturnDetailPage({
     <ResponsiveContainer>
       <PageHeader
         title={salesReturn.number}
-        description={`${salesReturn.type} · ${salesReturn.status}`}
+        description={`${plainWords(salesReturn.type)} · ${plainWords(salesReturn.status)}`}
       />
       <div className="mb-4 flex flex-wrap gap-2">
         <Link
@@ -117,12 +118,13 @@ export default async function SalesReturnDetailPage({
                     {line.cartons} / {line.loosePieces}
                   </td>
                   <td className="p-3">{line.totalPieces}</td>
-                  <td className="p-3">{line.reason}</td>
+                  <td className="p-3">{plainWords(line.reason)}</td>
                   <td className="p-3">
                     {line.inspections.length
                       ? line.inspections
                           .map(
-                            (inspection) => `${inspection.classification}: ${inspection.quantity}`,
+                            (inspection) =>
+                              `${plainWords(inspection.classification)}: ${inspection.quantity}`,
                           )
                           .join(", ")
                       : "Pending"}

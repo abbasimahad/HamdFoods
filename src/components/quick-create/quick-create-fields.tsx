@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import { PACKAGING_KINDS } from "@/modules/master-data/domain/master-data";
 import type { QuickCreateKind } from "@/modules/workflow-ux/application/quick-create-contracts";
 
@@ -89,7 +90,7 @@ function ItemFields({
           options={PACKAGING_KINDS.map((packagingKind) => ({
             id: packagingKind,
             code: packagingKind,
-            name: packagingKind.replaceAll("_", " "),
+            name: plainWords(packagingKind),
           }))}
           required
         />

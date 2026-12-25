@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import { formatMeasure } from "@/components/ui/format-money";
 import Link from "next/link";
 import type {
@@ -67,7 +68,7 @@ export function ItemList({
               <td className="p-4">{item.categoryName}</td>
               <td className="p-4">{item.stockUnitSymbol}</td>
               {itemType === "PACKAGING_MATERIAL" && (
-                <td className="p-4 text-xs">{item.packagingKind?.replaceAll("_", " ")}</td>
+                <td className="p-4 text-xs">{plainWords(item.packagingKind)}</td>
               )}
               {itemType === "FINISHED_GOOD" && (
                 <td className="p-4 text-xs">

@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import { formatFactoryDateTime } from "@/components/ui/format-datetime";
 import Link from "next/link";
 import { PageHeader } from "@/components/layout/page-header";
@@ -88,7 +89,7 @@ export default async function GoodsReceivingPage({
             <option value="">All statuses</option>
             {GOODS_RECEIPT_STATUSES.map((status) => (
               <option key={status} value={status}>
-                {status.replaceAll("_", " ")}
+                {plainWords(status)}
               </option>
             ))}
           </select>
@@ -143,7 +144,7 @@ export default async function GoodsReceivingPage({
                   </td>
                   <td className="p-4">{receipt.supplierName}</td>
                   <td className="p-4">{receipt.warehouseName}</td>
-                  <td className="p-4">{receipt.status.replaceAll("_", " ")}</td>
+                  <td className="p-4">{plainWords(receipt.status)}</td>
                   <td className="p-4">{receipt.receivedByName}</td>
                   <td className="p-4">
                     {receipt.status === "QC_COMPLETED"

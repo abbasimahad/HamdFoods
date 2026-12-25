@@ -1,5 +1,6 @@
 "use client";
 
+import { plainWords } from "@/components/ui/plain-words";
 import { useActionState } from "react";
 import Link from "next/link";
 
@@ -77,7 +78,7 @@ export function ItemForm({
           name="packagingKind"
           options={PACKAGING_KINDS.map((kind) => ({
             value: kind,
-            label: kind.replaceAll("_", " "),
+            label: plainWords(kind),
           }))}
         />
       )}

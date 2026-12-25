@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import { formatFactoryDate } from "@/components/ui/format-datetime";
 import Link from "next/link";
 import { PageHeader } from "@/components/layout/page-header";
@@ -158,7 +159,7 @@ export default async function SalesReturnsPage({
                     {salesReturn.salesInvoiceNumber ?? "No invoice"} /{" "}
                     {salesReturn.salesDispatchNumber}
                   </td>
-                  <td className="p-3">{salesReturn.type}</td>
+                  <td className="p-3">{plainWords(salesReturn.type)}</td>
                   <td className="p-3">{salesReturn.status}</td>
                   <td className="p-3">
                     {salesReturn.type === "INVOICED_RETURN" ? salesReturn.creditAmount : "—"}

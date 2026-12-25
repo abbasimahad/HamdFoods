@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import { formatMeasure } from "@/components/ui/format-money";
 import { formatFactoryDate, formatFactoryDateTime } from "@/components/ui/format-datetime";
 import Link from "next/link";
@@ -411,9 +412,7 @@ function RequirementTable({
                       )}
                     </td>
                   )}
-                  {packaging && (
-                    <td className="p-3">{packaging.usageBasis.replaceAll("_", " ")}</td>
-                  )}
+                  {packaging && <td className="p-3">{plainWords(packaging.usageBasis)}</td>}
                   {packaging && (
                     <td className="p-3">
                       {formatMeasure(

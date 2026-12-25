@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import { formatFactoryDate, formatFactoryDateTime } from "@/components/ui/format-datetime";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -65,7 +66,7 @@ export default async function CustomerPaymentDetailPage({
           Customer: {payment.customerCode} — {payment.customerName}
         </p>
         <p>Date: {formatFactoryDate(payment.paymentDate)}</p>
-        <p>Method: {payment.method}</p>
+        <p>Method: {plainWords(payment.method)}</p>
         <p>
           Received into:{" "}
           {payment.treasuryAccountName ??

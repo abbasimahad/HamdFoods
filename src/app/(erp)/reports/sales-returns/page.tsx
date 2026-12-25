@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import Decimal from "decimal.js";
 
 import {
@@ -70,8 +71,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Par
         product: `${line.itemCode} — ${line.itemName}`,
         pack: line.pack,
         qty: line.pieces.toFixed(),
-        reason: line.reason.replaceAll("_", " ").toLowerCase(),
-        outcome: line.outcome.replaceAll("_", " ").toLowerCase(),
+        reason: plainWords(line.reason).toLowerCase(),
+        outcome: plainWords(line.outcome).toLowerCase(),
         type: line.type === "DISPATCH_REFUSAL" ? "Refused at delivery" : "Invoiced return",
         amount: line.amount,
       },

@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import { formatMeasure } from "@/components/ui/format-money";
 import { formatFactoryDateTime } from "@/components/ui/format-datetime";
 import Link from "next/link";
@@ -106,7 +107,7 @@ export default async function BatchPackagingPage({
                   <td className="p-3">
                     <strong>{line.itemCode}</strong> - {line.itemName}
                   </td>
-                  <td className="p-3">{line.usageBasis.replaceAll("_", " ")}</td>
+                  <td className="p-3">{plainWords(line.usageBasis)}</td>
                   <Q value={line.standardRequiredQuantity} unit={line.canonicalUnitSymbol} />
                   <td className="p-3">{line.allowancePercent}%</td>
                   <Q value={line.recommendedIssueQuantity} unit={line.canonicalUnitSymbol} />
@@ -181,9 +182,7 @@ export default async function BatchPackagingPage({
                   <td className="p-3">
                     {transaction.transactionType}
                     {transaction.damageReason && (
-                      <span className="block text-xs">
-                        {transaction.damageReason.replaceAll("_", " ")}
-                      </span>
+                      <span className="block text-xs">{plainWords(transaction.damageReason)}</span>
                     )}
                   </td>
                   <td className="p-3">

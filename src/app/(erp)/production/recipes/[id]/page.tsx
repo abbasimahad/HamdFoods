@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import { formatMeasure } from "@/components/ui/format-money";
 import { formatFactoryDate, formatFactoryDateTime } from "@/components/ui/format-datetime";
 import Link from "next/link";
@@ -150,7 +151,7 @@ export default async function RecipeDetailPage({ params }: { params: Promise<{ i
                   <td className="p-3">
                     <strong>{line.itemCode}</strong> - {line.itemName}
                   </td>
-                  <td className="p-3">{line.usageBasis.replaceAll("_", " ")}</td>
+                  <td className="p-3">{plainWords(line.usageBasis)}</td>
                   <td className="p-3">
                     {formatMeasure(line.enteredQuantity, line.enteredUnitSymbol)}
                   </td>

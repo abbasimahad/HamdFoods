@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import { notFound } from "next/navigation";
 import { PrintCompanyHeader } from "@/components/administration/print-company-header";
 import { PrintButton } from "@/components/purchasing/print-button";
@@ -23,7 +24,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         <div>
           <h1 className="text-2xl font-bold">Production Batch Sheet</h1>
           <p className="font-mono">{batch.batchNumber}</p>
-          <p className="text-sm">Status: {batch.status.replaceAll("_", " ")}</p>
+          <p className="text-sm">Status: {plainWords(batch.status)}</p>
         </div>
         <div className="text-right text-sm">
           <p>Planned date: {formatDocumentDate(batch.plannedProductionDate)}</p>
@@ -122,7 +123,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
               <td className="border p-2">
                 {line.itemCode} — {line.itemName}
               </td>
-              <td className="border p-2">{line.usageBasis.replaceAll("_", " ")}</td>
+              <td className="border p-2">{plainWords(line.usageBasis)}</td>
               <td className="border p-2 text-right">
                 {formatMeasure(line.standardRequiredQuantity, line.canonicalUnitSymbol)}
               </td>

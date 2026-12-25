@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import { formatMeasure } from "@/components/ui/format-money";
 import { formatFactoryDate, formatFactoryDateTime } from "@/components/ui/format-datetime";
 import { notFound } from "next/navigation";
@@ -41,7 +42,7 @@ export default async function PrintPurchaseOrderPage({
         <div className="text-right">
           <strong className="text-xl">{order.number}</strong>
           <p>{formatFactoryDate(order.orderDate)}</p>
-          <p>{order.status.replaceAll("_", " ")}</p>
+          <p>{plainWords(order.status)}</p>
         </div>
       </header>
       <section className="mb-6 grid grid-cols-2 gap-8 text-sm">

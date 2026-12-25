@@ -1,5 +1,6 @@
 "use client";
 
+import { plainWords } from "@/components/ui/plain-words";
 import { formatMeasure } from "@/components/ui/format-money";
 
 import { factoryLocalDateTimeValue } from "@/server/shared/factory-local-time";
@@ -192,7 +193,7 @@ export function PackagingTransactionForm({
               <option value="">Select reason</option>
               {PACKAGING_DAMAGE_REASONS.map((reason) => (
                 <option key={reason} value={reason}>
-                  {reason.replaceAll("_", " ")}
+                  {plainWords(reason)}
                 </option>
               ))}
             </select>
@@ -201,7 +202,7 @@ export function PackagingTransactionForm({
       </div>
       {requirement && (
         <div className="grid gap-3 rounded-lg bg-[var(--surface)] p-4 text-sm md:grid-cols-5">
-          <Field label="BOM basis" value={requirement.usageBasis.replaceAll("_", " ")} />
+          <Field label="BOM basis" value={plainWords(requirement.usageBasis)} />
           <Field
             label="Standard"
             value={`${requirement.standardRequiredQuantity} ${requirement.canonicalUnitSymbol}`}

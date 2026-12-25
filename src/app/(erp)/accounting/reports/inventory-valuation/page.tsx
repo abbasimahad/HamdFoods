@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import { displayAmounts } from "@/components/ui/format-money";
 import { FinancialReportControls } from "@/components/accounting/financial-report-controls";
 import { PageHeader } from "@/components/layout/page-header";
@@ -30,7 +31,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
           <tbody className="divide-y">
             {report.summary.map((row) => (
               <tr key={row.type}>
-                <td className="p-3">{row.type}</td>
+                <td className="p-3">{plainWords(row.type)}</td>
                 <td className="p-3 text-right">{row.valuation}</td>
                 <td className="p-3 text-right">{row.gl}</td>
                 <td className="p-3 text-right">{row.difference}</td>
@@ -59,7 +60,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
                 <td className="p-3">
                   {row.code} — {row.name}
                 </td>
-                <td className="p-3">{row.type}</td>
+                <td className="p-3">{plainWords(row.type)}</td>
                 <td className="p-3 text-right">{row.quantity}</td>
                 <td className="p-3 text-right">{row.value}</td>
                 <td className="p-3 text-right">{row.unitCost ?? "—"}</td>

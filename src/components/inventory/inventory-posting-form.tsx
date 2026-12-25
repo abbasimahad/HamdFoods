@@ -1,5 +1,6 @@
 "use client";
 
+import { plainWords } from "@/components/ui/plain-words";
 import { useActionState, useState } from "react";
 import { UNIT_DIMENSION_LABELS } from "@/modules/master-data/domain/master-data";
 
@@ -114,7 +115,7 @@ export function InventoryPostingForm({
           <option value="">Select…</option>
           {INVENTORY_STATUSES.map((option) => (
             <option key={option} value={option}>
-              {option.replaceAll("_", " ")}
+              {plainWords(option)}
             </option>
           ))}
         </select>

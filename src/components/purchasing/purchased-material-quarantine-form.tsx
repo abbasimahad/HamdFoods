@@ -1,5 +1,6 @@
 "use client";
 
+import { plainWords } from "@/components/ui/plain-words";
 import { useActionState, useState } from "react";
 import type { PurchaseCatalogUnit } from "@/modules/purchasing/application/contracts";
 import {
@@ -84,7 +85,7 @@ export function PurchasedMaterialQuarantineForm({
         >
           {PURCHASE_RETURN_REASONS.filter((reason) => reason !== "QC_REJECTED").map((reason) => (
             <option key={reason} value={reason}>
-              {reason.replaceAll("_", " ")}
+              {plainWords(reason)}
             </option>
           ))}
         </select>

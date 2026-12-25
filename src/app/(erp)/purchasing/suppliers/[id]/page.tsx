@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import { formatMoney } from "@/components/ui/format-money";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -112,7 +113,7 @@ export default async function SupplierDetailPage({
                 <tr key={entry.id}>
                   <td className="p-3">{formatFactoryDate(entry.entryDate)}</td>
                   <td className="p-3">{entry.sourceNumber ?? entry.sourceId}</td>
-                  <td className="p-3">{entry.entryType.replaceAll("_", " ")}</td>
+                  <td className="p-3">{plainWords(entry.entryType)}</td>
                   <td className="p-3">{formatMoney(entry.signedAmount, "")}</td>
                 </tr>
               ))}
@@ -148,7 +149,7 @@ export default async function SupplierDetailPage({
                   </span>
                 </div>
                 <span>
-                  {record.status.replaceAll("_", " ")} - outstanding{" "}
+                  {plainWords(record.status)} - outstanding{" "}
                   {record.lines.map((line) => line.replacementRemainingQuantity).join(" + ")}
                 </span>
               </div>

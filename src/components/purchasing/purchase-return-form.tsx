@@ -1,5 +1,6 @@
 "use client";
 
+import { plainWords } from "@/components/ui/plain-words";
 import { useActionState, useMemo, useState } from "react";
 import { todayInFactoryTimeZone } from "@/server/shared/factory-local-time";
 import type { PurchaseCatalogUnit } from "@/modules/purchasing/application/contracts";
@@ -145,7 +146,7 @@ export function PurchaseReturnForm({
                         <option key={candidate.key} value={candidate.key}>
                           {candidate.goodsReceiptNumber} / {candidate.itemCode} / lot{" "}
                           {candidate.supplierLotNumber ?? "internal"} /{" "}
-                          {candidate.source.replaceAll("_", " ")}
+                          {plainWords(candidate.source)}
                         </option>
                       ))}
                     </select>
@@ -187,7 +188,7 @@ export function PurchaseReturnForm({
                     >
                       {PURCHASE_RETURN_REASONS.map((reason) => (
                         <option key={reason} value={reason}>
-                          {reason.replaceAll("_", " ")}
+                          {plainWords(reason)}
                         </option>
                       ))}
                     </select>

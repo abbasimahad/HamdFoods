@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import { formatFactoryDate, formatFactoryDateTime } from "@/components/ui/format-datetime";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -42,10 +43,10 @@ export default async function SalesOrderDetailPage({
         title={order.number}
         description={
           order.status === "PARTIALLY_DISPATCHED" || order.status === "DISPATCHED"
-            ? `Sales order ${order.status.replaceAll("_", " ")}; dispatch, receivable, revenue, and COGS effects apply as its dispatches and invoices are posted.`
+            ? `Sales order ${plainWords(order.status)}; dispatch, receivable, revenue, and COGS effects apply as its dispatches and invoices are posted.`
             : order.status === "CLOSED"
               ? `Sales order ${order.status}; dispatch, receivable, revenue, and COGS effects were posted through its dispatches and invoices.`
-              : `Sales order ${order.status.replaceAll("_", " ")}; no dispatch, receivable, revenue, or COGS effect yet.`
+              : `Sales order ${plainWords(order.status)}; no dispatch, receivable, revenue, or COGS effect yet.`
         }
       />
       <div className="mb-4 flex flex-wrap gap-3">

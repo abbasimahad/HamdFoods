@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import { formatFactoryDate } from "@/components/ui/format-datetime";
 import { formatMoney, formatMeasure } from "@/components/ui/format-money";
 import Link from "next/link";
@@ -81,7 +82,7 @@ export default async function WasteDispositionDetailPage({
                 label: "Source custody",
                 value: `${first.sourceStatus} · ${first.productionLot?.lotNumber ?? first.inventoryLot?.supplierLotNumber ?? "Unnumbered lot"}`,
               },
-              { label: "Controlled action", value: first.action.replaceAll("_", " ") },
+              { label: "Controlled action", value: plainWords(first.action) },
               { label: "Outcome", value: destination },
             ]}
           />

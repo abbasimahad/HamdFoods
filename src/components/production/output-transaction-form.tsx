@@ -1,5 +1,6 @@
 "use client";
 
+import { plainWords } from "@/components/ui/plain-words";
 import { factoryLocalDateTimeValue } from "@/server/shared/factory-local-time";
 import { useActionState, useState } from "react";
 import { ActionFeedback } from "@/components/ui/action-feedback";
@@ -60,7 +61,7 @@ export function OutputTransactionForm({
       <input name="productionBatchId" type="hidden" value={view.productionBatchId} />
       <input name="outputType" type="hidden" value={type} />
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <Field label="Output type" value={type.replaceAll("_", " ")} />
+        <Field label="Output type" value={plainWords(type)} />
         <label className="text-sm font-medium">
           Transaction time
           <input
@@ -205,7 +206,7 @@ export function OutputTransactionForm({
                 <option value="">Select</option>
                 {PRODUCTION_LOSS_REASONS.map((reason) => (
                   <option key={reason} value={reason}>
-                    {reason.replaceAll("_", " ")}
+                    {plainWords(reason)}
                   </option>
                 ))}
               </select>
@@ -232,7 +233,7 @@ export function OutputTransactionForm({
       <div className="rounded-lg bg-[var(--surface)] p-4 text-sm">
         {type === "GOOD"
           ? `${view.piecesPerCarton} pieces per carton. Only normalized total PCS enters AVAILABLE.`
-          : `${type.replaceAll("_", " ")} uses the ${view.productContentDimension} product-content basis (${view.productContentUnitSymbol}). ${type === "PROCESS_LOSS" ? "It creates no positive inventory." : type === "REPROCESS" ? "It enters REPROCESS, never AVAILABLE." : "It enters SCRAP, never AVAILABLE."}`}
+          : `${plainWords(type)} uses the ${view.productContentDimension} product-content basis (${view.productContentUnitSymbol}). ${type === "PROCESS_LOSS" ? "It creates no positive inventory." : type === "REPROCESS" ? "It enters REPROCESS, never AVAILABLE." : "It enters SCRAP, never AVAILABLE."}`}
       </div>
       <label className="block text-sm font-medium">
         {type === "GOOD" ? "Notes" : "Reason / notes"}

@@ -1,3 +1,4 @@
+import { plainWords } from "@/components/ui/plain-words";
 import { formatFactoryDate } from "@/components/ui/format-datetime";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -78,7 +79,7 @@ export default async function CustomerStatementPage({
                 <tr key={`${row.reference}-${index}`}>
                   <td className="p-3">{formatFactoryDate(row.date)}</td>
                   <td className="p-3">{row.reference}</td>
-                  <td className="p-3">{row.type}</td>
+                  <td className="p-3">{plainWords(row.type)}</td>
                   <td className="p-3">{formatMoney(row.debit, "")}</td>
                   <td className="p-3">{formatMoney(row.credit, "")}</td>
                   <td className="p-3">{formatMoney(row.runningBalance, "")}</td>

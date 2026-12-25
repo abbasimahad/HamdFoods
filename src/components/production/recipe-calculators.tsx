@@ -1,5 +1,6 @@
 "use client";
 
+import { plainWords } from "@/components/ui/plain-words";
 import { formatMeasure } from "@/components/ui/format-money";
 
 import { useActionState } from "react";
@@ -175,7 +176,7 @@ export function RecipeCalculators({
                     <td className="p-2">
                       {line.itemCode} - {line.itemName}
                     </td>
-                    <td className="p-2">{line.usageBasis.replaceAll("_", " ")}</td>
+                    <td className="p-2">{plainWords(line.usageBasis)}</td>
                     <td className="p-2">
                       {formatMeasure(line.standardRequiredQuantity, line.canonicalUnitSymbol)}
                     </td>
