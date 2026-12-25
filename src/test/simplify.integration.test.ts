@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { ApplicationPrincipal } from "@/modules/access/domain/principal";
+import { billGoodsReceipt } from "@/modules/purchasing/application/bill-goods-receipt";
 import { sellNow } from "@/modules/sales/application/sell-now";
 import { todayList } from "@/server/dashboard/dashboard-queries";
 import { prisma } from "@/server/db/prisma";
@@ -8,6 +9,7 @@ import { PrismaGoodsReceiptRepository } from "@/server/purchasing/prisma-goods-r
 import { defaultExpiryDate } from "@/modules/production/domain/output-calculations";
 import { PrismaProductionBatchRepository } from "@/server/production/prisma-production-batch-repository";
 import { runBatchAsPerRecipe } from "@/server/production/run-batch-as-per-recipe";
+import { PrismaPurchaseInvoiceRepository } from "@/server/purchasing/prisma-purchase-invoice-repository";
 import { PrismaPurchasingRepository } from "@/server/purchasing/prisma-purchasing-repository";
 import { PrismaCustomerPaymentRepository } from "@/server/sales/prisma-customer-payment-repository";
 import { PrismaSalesDispatchRepository } from "@/server/sales/prisma-sales-dispatch-repository";
@@ -322,5 +324,101 @@ describe("simplify: Sell now for counter sales (S13)", () => {
     expect(payment.status).toBe("POSTED");
     expect(payment.totalAmount.toString()).toBe(invoice.grandTotal.toString());
     expect(payment.allocations[0]!.allocatedAmount.toString()).toBe(invoice.grandTotal.toString());
+  });
+});
+
+describe("simplify: receive and bill together (S14)", () => {
+  it("bills the accepted goods of a receipt at the order rate and posts the bill", async () => {
+    const purchasing = new PrismaPurchasingRepository();
+    const receiving = new PrismaGoodsReceiptRepository();
+    const invoices = new PrismaPurchaseInvoiceRepository();
+    const grams = await prisma.unit.findUniqueOrThrow({ where: { code: "G" } });
+    const reference = `S14-${Date.now()}`;
+    const orderId = await purchasing.createPurchaseOrder({
+      supplierId: state.supplierId,
+      orderDate: "2026-12-20",
+      expectedDeliveryDate: "2026-12-21",
+      supplierReference: reference,
+      notes: "Simplify S14.",
+      actorUserId: state.actorUserId,
+      lines: [
+        {
+          itemId: state.rawItemId,
+          quantity: "400",
+          unitId: grams.id,
+          unitRate: "3",
+          discountPercent: "0",
+          taxPercent: "0",
+        },
+      ],
+    });
+    await purchasing.approvePurchaseOrder(orderId, state.actorUserId);
+    const orderLine = (await purchasing.getPurchaseOrder(orderId))!.lines[0]!;
+    const receiptId = await receiving.createGoodsReceipt({
+      purchaseOrderId: orderId,
+      receiptDate: "2026-12-21T10:00",
+      warehouseId: state.sourceWarehouseId,
+      supplierDeliveryNumber: reference,
+      actorUserId: state.actorUserId,
+      lines: [
+        {
+          purchaseOrderLineId: orderLine.id,
+          quantity: "400",
+          unitId: grams.id,
+          supplierLotNumber: `${reference}-LOT`,
+          manufacturingDate: "2026-12-01",
+          expiryDate: "2028-12-01",
+        },
+      ],
+    });
+    await receiving.postGoodsReceipt(receiptId, state.actorUserId);
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: state.actorUserId } });
+    const actor: ApplicationPrincipal = {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      active: true,
+      roleCodes: [],
+      permissions: ["purchasing.manage"],
+    };
+    const bill = {
+      goodsReceiptId: receiptId,
+      supplierInvoiceNumber: reference,
+      invoiceDate: "2026-12-21",
+    };
+    // Still on quality hold: nothing to bill yet.
+    expect((await billGoodsReceipt(actor, bill, invoices)).ok).toBe(false);
+    await prisma.supplier.update({
+      where: { id: state.supplierId },
+      data: { acceptOnReceipt: true },
+    });
+    try {
+      await receiving.acceptInFullIfTrusted(receiptId, state.actorUserId);
+    } finally {
+      await prisma.supplier.update({
+        where: { id: state.supplierId },
+        data: { acceptOnReceipt: false },
+      });
+    }
+    const result = await billGoodsReceipt(actor, bill, invoices);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const invoice = await prisma.purchaseInvoice.findUniqueOrThrow({
+      where: { id: result.id },
+      include: { lines: { include: { matches: true } } },
+    });
+    expect(invoice.status).toBe("POSTED");
+    expect(invoice.grandTotal.toFixed(2)).toBe("1200.00");
+    expect(invoice.lines[0]!.matches[0]!.matchedQuantity.toString()).toBe("400");
+    // Billed once only.
+    expect(
+      (
+        await billGoodsReceipt(
+          actor,
+          { ...bill, supplierInvoiceNumber: `${reference}-2` },
+          invoices,
+        )
+      ).ok,
+    ).toBe(false);
   });
 });

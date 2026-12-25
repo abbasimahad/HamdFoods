@@ -6,6 +6,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   CancelGoodsReceiptForm,
+  BillGoodsReceiptForm,
   PostGoodsReceiptForm,
 } from "@/components/purchasing/goods-receipt-actions";
 import { PageHeader } from "@/components/layout/page-header";
@@ -14,7 +15,13 @@ import { ResponsiveContainer } from "@/components/ui/responsive-container";
 import { hasPermission } from "@/modules/access/domain/principal";
 import { requirePermission } from "@/server/auth/server-guards";
 import { PrismaGoodsReceiptRepository } from "@/server/purchasing/prisma-goods-receipt-repository";
-import { cancelGoodsReceiptAction, postGoodsReceiptAction } from "../actions";
+import { PrismaPurchaseInvoiceRepository } from "@/server/purchasing/prisma-purchase-invoice-repository";
+import { todayInFactoryTimeZone } from "@/server/shared/factory-local-time";
+import {
+  billGoodsReceiptAction,
+  cancelGoodsReceiptAction,
+  postGoodsReceiptAction,
+} from "../actions";
 export default async function GoodsReceiptDetailPage({
   params,
 }: {
@@ -25,6 +32,16 @@ export default async function GoodsReceiptDetailPage({
   if (!receipt) notFound();
   const canManage = hasPermission(principal, "receiving.manage");
   const canQc = canManage || hasPermission(principal, "quality.manage");
+  const canBill =
+    hasPermission(principal, "purchasing.manage") ||
+    hasPermission(principal, "purchase_invoices.manage");
+  // Simplify S14: offer the bill when accepted goods on this receipt are not billed yet.
+  const billable =
+    canBill && receipt.status === "QC_COMPLETED"
+      ? (await new PrismaPurchaseInvoiceRepository().listEligibleGoodsReceiptLines()).some(
+          (line) => line.goodsReceiptId === receipt.id,
+        )
+      : false;
   return (
     <ResponsiveContainer>
       <PageHeader
@@ -157,8 +174,21 @@ export default async function GoodsReceiptDetailPage({
       </Card>
       {canManage && receipt.status === "DRAFT" && (
         <Card className="mt-5 space-y-4 p-5">
-          <PostGoodsReceiptForm action={postGoodsReceiptAction} id={receipt.id} />
+          <PostGoodsReceiptForm
+            action={postGoodsReceiptAction}
+            billDate={canBill ? receipt.receiptDate.toISOString().slice(0, 10) : undefined}
+            id={receipt.id}
+          />
           <CancelGoodsReceiptForm action={cancelGoodsReceiptAction} id={receipt.id} />
+        </Card>
+      )}
+      {billable && (
+        <Card className="mt-5 p-5">
+          <BillGoodsReceiptForm
+            action={billGoodsReceiptAction}
+            billDate={todayInFactoryTimeZone()}
+            id={receipt.id}
+          />
         </Card>
       )}
     </ResponsiveContainer>
