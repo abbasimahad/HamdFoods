@@ -4,7 +4,7 @@ A production-oriented modular-monolith ERP for food manufacturing, with server-a
 
 ## Current status
 
-All phases through 37 are complete, plus the round-1 to round-10 factory test bug logs and the ASI parity release (version 0.5.1; see [`docs/specs/2026-11-27-asi-parity-design.md`](docs/specs/2026-11-27-asi-parity-design.md)). See [`docs/phases/current.md`](docs/phases/current.md) for the authoritative gate and [`progress.md`](progress.md) for the latest fixes. Docker is not required. Keep [local development](#local-setup) distinct from [installing on a factory PC](#install-on-a-factory-pc) and the [production deployment runbook](docs/operations/production-deployment.md).
+All phases through 37 are complete, plus the round-1 to round-10 factory test bug logs, the "make it simpler" improvements (`docs/plans/2026-12-26-simplify.md`) and the ASI parity release (version 0.5.2; see [`docs/specs/2026-11-27-asi-parity-design.md`](docs/specs/2026-11-27-asi-parity-design.md)). See [`docs/phases/current.md`](docs/phases/current.md) for the authoritative gate and [`progress.md`](progress.md) for the latest fixes. Docker is not required. Keep [local development](#local-setup) distinct from [installing on a factory PC](#install-on-a-factory-pc) and the [production deployment runbook](docs/operations/production-deployment.md).
 
 ## Install on a factory PC
 
